@@ -1,0 +1,1779 @@
+{% load dict_extras %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --border: #e2e5ea;
+    --border-light: #eceef2;
+    --text-primary: #1a1d23;
+    --text-secondary: #6b7280;
+    --text-muted: #9ca3af;
+    --blue: #3b6fd4;
+    --blue-light: #eef3fc;
+    --blue-mid: #dbe7f8;
+    --teal: #0ea5a0;
+    --teal-light: #e6f7f7;
+    --green: #16a34a;
+    --green-light: #f0fdf4;
+    --amber: #d97706;
+    --amber-light: #fffbeb;
+    --red: #dc2626;
+    --row-hover: #f8f9fb;
+    --header-bg: #f0f2f6;
+    --section-bg: #f7f8fa;
+    --total-curr: #eef3fc;
+    --total-nc: #f0fdf4;
+    --grand-total: #1a1d23;
+    --radius: 10px;
+    --font: 'IBM Plex Sans', sans-serif;
+    --mono: 'IBM Plex Mono', monospace;
+  }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text-primary);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .form-panel {
+    max-width: 1400px;
+    margin: 24px auto;
+    padding: 0 16px 48px;
+  }
+
+  /* ─── Page Header ─── */
+  .page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 0 16px;
+    border-bottom: 2px solid var(--border);
+    margin-bottom: 24px;
+  }
+
+  .page-header h2 {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text-primary);
+    letter-spacing: -0.3px;
+  }
+
+  .page-header .subtitle {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+
+  /* ─── Section Card ─── */
+  .section-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.04);
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    background: var(--section-bg);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-header .section-icon {
+    width: 26px; height: 26px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .5px;
+    flex-shrink: 0;
+  }
+
+  .section-icon.assets  { background: var(--blue-light);  color: var(--blue); }
+  .section-icon.liab    { background: var(--amber-light);  color: var(--amber); }
+  .section-icon.equity  { background: var(--green-light);  color: var(--green); }
+
+  .section-header h3 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    letter-spacing: -.1px;
+  }
+
+  .section-header .row-count {
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--text-muted);
+    background: var(--border-light);
+    padding: 2px 8px;
+    border-radius: 20px;
+  }
+
+  /* ─── Table ─── */
+  .fin-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .fin-table thead tr {
+    background: var(--header-bg);
+  }
+
+  .fin-table thead th {
+    padding: 9px 12px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  .fin-table thead th:first-child { text-align: left; padding-left: 16px; }
+  .fin-table thead th.note-col   { text-align: center; width: 70px; }
+  .fin-table thead th.num-col    { text-align: right; width: 130px; }
+
+  .col-group-header {
+    text-align: center !important;
+    padding-bottom: 4px !important;
+  }
+
+  .col-group-header.blue { color: var(--blue) !important; }
+  .col-group-header.teal { color: var(--teal) !important; }
+
+  .sub-header {
+    font-size: 9px !important;
+    font-weight: 400 !important;
+    color: var(--text-muted) !important;
+    letter-spacing: .4px !important;
+  }
+
+  /* ─── Data rows ─── */
+  .fin-table tbody tr.data-row {
+    border-bottom: 1px solid var(--border-light);
+    transition: background .12s;
+  }
+
+  .fin-table tbody tr.data-row:hover { background: var(--row-hover); }
+
+  .fin-table tbody td {
+    padding: 0;
+    vertical-align: middle;
+  }
+
+  .line-item-cell {
+    padding: 10px 16px;
+    font-size: 12.5px;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+  }
+
+  .line-item-cell .info-btn {
+    flex-shrink: 0;
+    width: 18px; height: 18px;
+    background: var(--blue-light);
+    border: 1px solid var(--blue-mid);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px;
+    color: var(--blue);
+    cursor: pointer;
+    text-decoration: none;
+    transition: all .15s;
+  }
+  .line-item-cell .info-btn:hover { background: var(--blue); color: #fff; }
+
+  .fin-table tbody td.note-td {
+    text-align: center;
+    padding: 10px 8px;
+  }
+
+  .note-input {
+    width: 56px !important;
+    text-align: center;
+    font-size: 12px;
+    color: var(--blue);
+    font-weight: 500;
+    padding: 4px 6px !important;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    background: transparent;
+    transition: all .15s;
+    cursor: pointer;
+  }
+
+  .note-input:hover { background: var(--blue-light); border-color: var(--blue-mid); }
+  .note-input:focus { background: #fff; border-color: var(--blue); outline: none; box-shadow: 0 0 0 3px rgba(59,111,212,.1); }
+  .note-input::placeholder { color: var(--text-muted); font-size: 11px; }
+
+  .fin-table tbody td.num-td {
+    padding: 6px 8px;
+    text-align: right;
+  }
+
+  /* Company label inline input */
+  .label-input {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+    font-size: 11px;
+    color: var(--text-secondary);
+    background: transparent;
+    border: none;
+    border-bottom: 1px dashed var(--border);
+    padding: 2px 0;
+    outline: none;
+    font-family: var(--font);
+    transition: border-color .15s;
+  }
+  .label-input::placeholder { color: var(--text-muted); font-style: italic; }
+  .label-input:focus { border-bottom-color: var(--blue); background: transparent; }
+  .label-input:hover { border-bottom-color: var(--text-muted); }
+
+  .line-item-cell {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 0 !important;
+  }
+  .line-item-cell .line-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .num-input {
+    width: 100%;
+    text-align: right;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    font-weight: 400;
+    color: var(--text-primary);
+    padding: 6px 10px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    transition: all .15s;
+  }
+
+  .num-input:hover  { background: var(--row-hover); border-color: var(--border); }
+  .num-input:focus  { background: #fff; border-color: var(--blue); outline: none; box-shadow: 0 0 0 3px rgba(59,111,212,.1); }
+
+  .num-input::placeholder { color: var(--text-muted); font-size: 12px; }
+
+  /* Zero / empty state */
+  .num-input[value=""],
+  .num-input:placeholder-shown { color: var(--text-muted); }
+
+  /* ─── Calculated / Total rows ─── */
+  .fin-table tbody tr.total-row {
+    background: var(--total-curr);
+    border-top: 2px solid var(--blue-mid);
+    border-bottom: 2px solid var(--blue-mid);
+  }
+
+  .fin-table tbody tr.total-row td {
+    padding: 0;
+  }
+
+  .fin-table tbody tr.total-nc-row { background: var(--total-nc); border-color: #bbf7d0; }
+  .fin-table tbody tr.grand-total-row { background: var(--grand-total); }
+  .fin-table tbody tr.liab-total-row { background: #fffbeb; border-color: #fde68a; }
+  .fin-table tbody tr.equity-total-row { background: var(--green-light); border-color: #86efac; }
+
+  .total-label {
+    padding: 11px 16px;
+    font-size: 12.5px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+  }
+
+  .total-label .calc-icon {
+    width: 20px; height: 20px;
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px;
+  }
+
+  .total-row      .total-label { color: var(--blue); }
+  .total-row      .calc-icon   { background: var(--blue-mid); color: var(--blue); }
+  .total-nc-row   .total-label { color: var(--green); }
+  .total-nc-row   .calc-icon   { background: #bbf7d0; color: var(--green); }
+  .grand-total-row .total-label { color: #fff; }
+  .grand-total-row .calc-icon  { background: rgba(255,255,255,.15); color: #fff; }
+  .liab-total-row .total-label  { color: var(--amber); }
+  .liab-total-row .calc-icon   { background: #fde68a; color: var(--amber); }
+  .equity-total-row .total-label{ color: var(--green); }
+  .equity-total-row .calc-icon  { background: #bbf7d0; color: var(--green); }
+
+  .calc-input {
+    width: 100%;
+    text-align: right;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 11px 10px;
+    border: none;
+    background: transparent;
+    cursor: not-allowed;
+    color: inherit;
+  }
+
+  .total-row      .calc-input { color: var(--blue); }
+  .total-nc-row   .calc-input { color: var(--green); }
+  .grand-total-row .calc-input { color: #fff; }
+  .liab-total-row  .calc-input { color: var(--amber); }
+  .equity-total-row .calc-input { color: var(--green); }
+
+  .calc-input:focus { outline: none; }
+
+  /* ─── Sub-section divider row ─── */
+  .fin-table tbody tr.sub-section-row td {
+    padding: 8px 16px 4px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+    background: var(--section-bg);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border-light);
+  }
+
+  /* ─── Balance Validation Card ─── */
+  .balance-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-top: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.04);
+  }
+
+  .balance-card-header {
+    padding: 12px 16px;
+    background: var(--grand-total);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .balance-card-header h4 {
+    font-size: 13px;
+    font-weight: 600;
+    color: #fff;
+  }
+
+  .balance-card-header .formula {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: rgba(255,255,255,.6);
+    background: rgba(255,255,255,.08);
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+
+  .balance-card-body {
+    padding: 16px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+
+  .balance-item {
+    background: var(--section-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+
+  .balance-item .bi-label {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .6px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+
+  .balance-badge {
+    display: inline-block;
+    width: 100%;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+    background: #e5e7eb;
+    color: var(--text-secondary);
+  }
+
+  .balance-badge.balanced   { background: #dcfce7; color: #15803d; }
+  .balance-badge.unbalanced { background: #fee2e2; color: var(--red); }
+
+  /* ─── Mandatory star ─── */
+  .req { color: var(--red); margin-left: 2px; }
+
+  /* ─── Linked-field mismatch ─── */
+  .calc-mismatch { border-color: var(--amber) !important; background-color: #fffbeb !important; }
+
+  /* ─── Scrollable on small screens ─── */
+  .table-scroll { overflow-x: auto; }
+
+  /* ─── Calculated field ─── */
+  .calculated-updated { animation: highlightUpdate 1s ease-out; }
+  @keyframes highlightUpdate {
+    0%   { background-color: #bfdbfe !important; }
+    100% { background-color: transparent !important; }
+  }
+
+  /* ─── Responsive tweaks ─── */
+  @media (max-width: 900px) {
+    .num-col { width: 100px; }
+    .num-input, .calc-input { font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="form-panel">
+
+  <div class="page-header">
+    <div>
+      <h2>Statement of Financial Position</h2>
+      <div class="subtitle">Current &amp; Non-Current Presentation</div>
+    </div>
+  </div>
+
+  <form id="statement-financial-position-form">
+
+  <!-- ══════════════════════════════════════════════
+       ASSETS
+  ═══════════════════════════════════════════════ -->
+  <div class="section-card">
+    <div class="section-header">
+      <span class="section-icon assets">A</span>
+      <h3>Assets</h3>
+    </div>
+
+    <div class="table-scroll">
+    <table class="fin-table">
+      <thead>
+        <tr>
+          <th style="min-width:260px">Line Item</th>
+          <th class="note-col">Note</th>
+          {% if nature == 'consolidated' %}
+          <th class="num-col col-group-header blue" colspan="1">GROUP<br><span class="sub-header">Current</span></th>
+          <th class="num-col col-group-header blue" colspan="1">GROUP<br><span class="sub-header">Prior</span></th>
+          {% endif %}
+          <th class="num-col col-group-header teal" colspan="1">COMPANY<br><span class="sub-header">Current</span></th>
+          <th class="num-col col-group-header teal" colspan="1">COMPANY<br><span class="sub-header">Prior</span></th>
+        </tr>
+      </thead>
+      <tbody>
+
+        <!-- ── Current Assets sub-header ── -->
+        <tr class="sub-section-row"><td colspan="6">Current Assets</td></tr>
+
+        <!-- Cash and bank balances -->
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Cash and bank balances, current{% if "cash_and_bank_balances" in mandatory_fields %}<span class="req">*</span>{% endif %}</span>
+              <input type="text" name="cash_and_bank_balances_curr_company_label" data-key="cash_and_bank_balances_curr_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'cash_and_bank_balances_curr_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="note-td">
+            <input type="text" name="cash_and_bank_balances_curr_note" data-key="cash_and_bank_balances_curr_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'cash_and_bank_balances_curr_note'|default:'' }}">
+            <button type="button"
+          class="btn btn-sm btn-outline-primary footnote-btn"
+          data-key="cash_and_bank_balances_curr_note">
+    📄
+  </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="cash_and_bank_balances_curr_group_current" data-key="cash_and_bank_balances_curr_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'cash_and_bank_balances_curr_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="cash_and_bank_balances_curr_group_prev" data-key="cash_and_bank_balances_curr_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'cash_and_bank_balances_curr_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="cash_and_bank_balances_curr_company_current" data-key="cash_and_bank_balances_curr_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'cash_and_bank_balances_curr_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="cash_and_bank_balances_curr_company_prev" data-key="cash_and_bank_balances_curr_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'cash_and_bank_balances_curr_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Trade and other receivables -->
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Trade and other receivables (incl. contract assets), current{% if "trade_and_other_receivables_current" in mandatory_fields %}<span class="req">*</span>{% endif %}
+              <button type="button" class="info-btn" onclick="navigateToTradeReceivablesDisclosure()" title="View detailed trade receivables breakdown"><i class="fas fa-info"></i></button></span>
+              <input type="text" name="trade_and_other_receivables_curr_company_label" data-key="trade_and_other_receivables_curr_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'trade_and_other_receivables_curr_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="note-td"><input type="text" name="trade_and_other_receivables_curr_note" data-key="trade_and_other_receivables_curr_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'trade_and_other_receivables_curr_note'|default:'' }}">
+          <button type="button"
+                class="btn btn-sm btn-outline-primary footnote-btn"
+                data-key="trade_and_other_receivables_curr_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="trade_and_other_receivables_curr_group_current" data-key="trade_and_other_receivables_curr_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'trade_and_other_receivables_curr_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="trade_and_other_receivables_curr_group_prev" data-key="trade_and_other_receivables_curr_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'trade_and_other_receivables_curr_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="trade_and_other_receivables_curr_company_current" data-key="trade_and_other_receivables_curr_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'trade_and_other_receivables_curr_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="trade_and_other_receivables_curr_company_prev" data-key="trade_and_other_receivables_curr_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'trade_and_other_receivables_curr_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Financial assets - lease receivables, current -->
+        <tr class="data-row">
+          <td><div class="line-item-cell">
+              <span class="line-label">Financial assets — lease receivables, current{% if "fin_assets_lease_receivables_curr_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}</span>
+              <input type="text" name="fin_assets_lease_receivables_curr_company_label" data-key="fin_assets_lease_receivables_curr_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'fin_assets_lease_receivables_curr_company_label'|default:'' }}">
+            </div></td>
+          <td class="note-td"><input type="text" name="fin_assets_lease_receivables_curr_note" data-key="fin_assets_lease_receivables_curr_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'fin_assets_lease_receivables_curr_note'|default:'' }}">
+          <button type="button"
+                class="btn btn-sm btn-outline-primary footnote-btn"
+                data-key="fin_assets_lease_receivables_curr_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="fin_assets_lease_receivables_curr_group_current" data-key="fin_assets_lease_receivables_curr_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_assets_lease_receivables_curr_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="fin_assets_lease_receivables_curr_group_prev" data-key="fin_assets_lease_receivables_curr_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_assets_lease_receivables_curr_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="fin_assets_lease_receivables_curr_company_current" data-key="fin_assets_lease_receivables_curr_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_assets_lease_receivables_curr_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="fin_assets_lease_receivables_curr_company_prev" data-key="fin_assets_lease_receivables_curr_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_assets_lease_receivables_curr_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Financial assets - derivatives, current -->
+        <tr class="data-row">
+          <td><div class="line-item-cell">
+              <span class="line-label">Financial assets — derivatives, current{% if "fin_assets_derivatives_curr_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}</span>
+              <input type="text" name="fin_assets_derivatives_curr_company_label" data-key="fin_assets_derivatives_curr_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'fin_assets_derivatives_curr_company_label'|default:'' }}">
+            </div></td>
+          <td class="note-td"><input type="text" name="fin_assets_derivatives_curr_note" data-key="fin_assets_derivatives_curr_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'fin_assets_derivatives_curr_note'|default:'' }}">
+          <button type="button"
+                class="btn btn-sm btn-outline-primary footnote-btn"
+                data-key="fin_assets_derivatives_curr_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="fin_assets_derivatives_curr_group_current" data-key="fin_assets_derivatives_curr_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_assets_derivatives_curr_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="fin_assets_derivatives_curr_group_prev" data-key="fin_assets_derivatives_curr_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_assets_derivatives_curr_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="fin_assets_derivatives_curr_company_current" data-key="fin_assets_derivatives_curr_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_assets_derivatives_curr_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="fin_assets_derivatives_curr_company_prev" data-key="fin_assets_derivatives_curr_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_assets_derivatives_curr_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Financial assets - at FVTPL, current -->
+        <tr class="data-row">
+          <td><div class="line-item-cell">
+              <span class="line-label">Financial assets — at fair value through profit or loss, current{% if "fin_assets_at_fair_value_through_profit_or_loss_curr_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}</span>
+              <input type="text" name="fin_assets_at_fair_value_through_profit_or_loss_curr_company_label" data-key="fin_assets_at_fair_value_through_profit_or_loss_curr_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'fin_assets_at_fair_value_through_profit_or_loss_curr_company_label'|default:'' }}">
+            </div></td>
+          <td class="note-td"><input type="text" name="fin_assets_at_fair_value_through_profit_or_loss_curr_note" data-key="fin_assets_at_fair_value_through_profit_or_loss_curr_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'fin_assets_at_fair_value_through_profit_or_loss_curr_note'|default:'' }}">
+          <button type="button"
+                class="btn btn-sm btn-outline-primary footnote-btn"
+                data-key="fin_assets_at_fair_value_through_profit_or_loss_curr_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="fin_assets_at_fair_value_through_profit_or_loss_curr_group_current" data-key="fin_assets_at_fair_value_through_profit_or_loss_curr_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_assets_at_fair_value_through_profit_or_loss_curr_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="fin_assets_at_fair_value_through_profit_or_loss_curr_group_prev" data-key="fin_assets_at_fair_value_through_profit_or_loss_curr_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_assets_at_fair_value_through_profit_or_loss_curr_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="fin_assets_at_fair_value_through_profit_or_loss_curr_company_current" data-key="fin_assets_at_fair_value_through_profit_or_loss_curr_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_assets_at_fair_value_through_profit_or_loss_curr_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="fin_assets_at_fair_value_through_profit_or_loss_curr_company_prev" data-key="fin_assets_at_fair_value_through_profit_or_loss_curr_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_assets_at_fair_value_through_profit_or_loss_curr_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Other financial assets, current -->
+        <tr class="data-row">
+          <td><div class="line-item-cell">
+              <span class="line-label">Other financial assets, current{% if "other_fin_assets_curr_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}</span>
+              <input type="text" name="other_fin_assets_curr_company_label" data-key="other_fin_assets_curr_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'other_fin_assets_curr_company_label'|default:'' }}">
+            </div></td>
+          <td class="note-td"><input type="text" name="other_fin_assets_curr_note" data-key="other_fin_assets_curr_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'other_fin_assets_curr_note'|default:'' }}">
+          <button type="button"
+                class="btn btn-sm btn-outline-primary footnote-btn"
+                data-key="other_fin_assets_curr_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="other_fin_assets_curr_group_current" data-key="other_fin_assets_curr_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'other_fin_assets_curr_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="other_fin_assets_curr_group_prev" data-key="other_fin_assets_curr_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'other_fin_assets_curr_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="other_fin_assets_curr_company_current" data-key="other_fin_assets_curr_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'other_fin_assets_curr_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="other_fin_assets_curr_company_prev" data-key="other_fin_assets_curr_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'other_fin_assets_curr_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Inventories - development properties -->
+        <tr class="data-row">
+          <td><div class="line-item-cell">
+              <span class="line-label">Inventories — development properties, current{% if "inventories_development_properties_curr_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}</span>
+              <input type="text" name="inventories_development_properties_curr_company_label" data-key="inventories_development_properties_curr_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'inventories_development_properties_curr_company_label'|default:'' }}">
+            </div></td>
+          <td class="note-td"><input type="text" name="inventories_development_properties_curr_note" data-key="inventories_development_properties_curr_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'inventories_development_properties_curr_note'|default:'' }}">
+          <button type="button"
+                class="btn btn-sm btn-outline-primary footnote-btn"
+                data-key="inventories_development_properties_curr_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="inventories_development_properties_curr_group_current" data-key="inventories_development_properties_curr_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'inventories_development_properties_curr_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="inventories_development_properties_curr_group_prev" data-key="inventories_development_properties_curr_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'inventories_development_properties_curr_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="inventories_development_properties_curr_company_current" data-key="inventories_development_properties_curr_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'inventories_development_properties_curr_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="inventories_development_properties_curr_company_prev" data-key="inventories_development_properties_curr_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'inventories_development_properties_curr_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Inventories - others -->
+        <tr class="data-row">
+          <td><div class="line-item-cell">
+              <span class="line-label">Inventories — others, current{% if "inventories_others_curr_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}</span>
+              <input type="text" name="inventories_others_curr_company_label" data-key="inventories_others_curr_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'inventories_others_curr_company_label'|default:'' }}">
+            </div></td>
+          <td class="note-td"><input type="text" name="inventories_others_curr_note" data-key="inventories_others_curr_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'inventories_others_curr_note'|default:'' }}">
+          <button type="button"
+                class="btn btn-sm btn-outline-primary footnote-btn"
+                data-key="inventories_others_curr_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="inventories_others_curr_group_current" data-key="inventories_others_curr_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'inventories_others_curr_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="inventories_others_curr_group_prev" data-key="inventories_others_curr_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'inventories_others_curr_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="inventories_others_curr_company_current" data-key="inventories_others_curr_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'inventories_others_curr_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="inventories_others_curr_company_prev" data-key="inventories_others_curr_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'inventories_others_curr_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Other non-financial assets, current -->
+        <tr class="data-row">
+          <td><div class="line-item-cell">
+              <span class="line-label">Other non-financial assets, current{% if "other_non_fin_assets_curr_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}</span>
+              <input type="text" name="other_non_fin_assets_curr_company_label" data-key="other_non_fin_assets_curr_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'other_non_fin_assets_curr_company_label'|default:'' }}">
+            </div></td>
+          <td class="note-td"><input type="text" name="other_non_fin_assets_curr_note" data-key="other_non_fin_assets_curr_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'other_non_fin_assets_curr_note'|default:'' }}">
+          <button type="button"
+                class="btn btn-sm btn-outline-primary footnote-btn"
+                data-key="other_non_fin_assets_curr_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="other_non_fin_assets_curr_group_current" data-key="other_non_fin_assets_curr_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'other_non_fin_assets_curr_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="other_non_fin_assets_curr_group_prev" data-key="other_non_fin_assets_curr_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'other_non_fin_assets_curr_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="other_non_fin_assets_curr_company_current" data-key="other_non_fin_assets_curr_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'other_non_fin_assets_curr_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="other_non_fin_assets_curr_company_prev" data-key="other_non_fin_assets_curr_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'other_non_fin_assets_curr_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Non-current assets held for sale -->
+        <tr class="data-row">
+          <td><div class="line-item-cell">
+              <span class="line-label">Non-current assets classified as held for sale or distribution to owners{% if "nc_assets_or_disposal_groups_classified_as_held_for_sale_or_as_held_for_distribution_to_owners_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}</span>
+              <input type="text" name="nc_assets_or_disposal_groups_classified_as_held_for_sale_or_as_held_for_distribution_to_owners_company_label" data-key="nc_assets_or_disposal_groups_classified_as_held_for_sale_or_as_held_for_distribution_to_owners_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'nc_assets_or_disposal_groups_classified_as_held_for_sale_or_as_held_for_distribution_to_owners_company_label'|default:'' }}">
+            </div></td>
+          <td class="note-td"><input type="text" name="nc_assets_or_disposal_groups_classified_as_held_for_sale_or_as_held_for_distribution_to_owners_note" data-key="nc_assets_or_disposal_groups_classified_as_held_for_sale_or_as_held_for_distribution_to_owners_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'nc_assets_or_disposal_groups_classified_as_held_for_sale_or_as_held_for_distribution_to_owners_note'|default:'' }}">
+          <button type="button"
+                class="btn btn-sm btn-outline-primary footnote-btn"
+                data-key="nc_assets_or_disposal_groups_classified_as_held_for_sale_or_as_held_for_distribution_to_owners_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="nc_assets_or_disposal_groups_classified_as_held_for_sale_or_as_held_for_distribution_to_owners_group_current" data-key="nc_assets_or_disposal_groups_classified_as_held_for_sale_or_as_held_for_distribution_to_owners_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'nc_assets_or_disposal_groups_classified_as_held_for_sale_or_as_held_for_distribution_to_owners_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="nc_assets_or_disposal_groups_classified_as_held_for_sale_or_as_held_for_distribution_to_owners_group_prev" data-key="nc_assets_or_disposal_groups_classified_as_held_for_sale_or_as_held_for_distribution_to_owners_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'nc_assets_or_disposal_groups_classified_as_held_for_sale_or_as_held_for_distribution_to_owners_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="nc_assets_or_disposal_groups_classified_as_held_for_sale_or_as_held_for_distribution_to_owners_company_current" data-key="nc_assets_or_disposal_groups_classified_as_held_for_sale_or_as_held_for_distribution_to_owners_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'nc_assets_or_disposal_groups_classified_as_held_for_sale_or_as_held_for_distribution_to_owners_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="nc_assets_or_disposal_groups_classified_as_held_for_sale_or_as_held_for_distribution_to_owners_company_prev" data-key="nc_assets_or_disposal_groups_classified_as_held_for_sale_or_as_held_for_distribution_to_owners_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'nc_assets_or_disposal_groups_classified_as_held_for_sale_or_as_held_for_distribution_to_owners_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- TOTAL CURRENT ASSETS -->
+        <tr class="total-row">
+          <td><div class="total-label"><span class="calc-icon"><i class="fas fa-plus"></i></span>Total current assets{% if "total_curr_assets_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}</div></td>
+          <td class="note-td"><input type="text" name="total_curr_assets_note" data-key="total_curr_assets_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'total_curr_assets_note'|default:'' }}"></td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="total_curr_assets_group_current" data-key="total_curr_assets_group_current" class="calc-input filing-input" placeholder="0" data-calculated="true" readonly value="{{ values|get_item:'total_curr_assets_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="total_curr_assets_group_prev" data-key="total_curr_assets_group_prev" class="calc-input filing-input" placeholder="0" data-calculated="true" readonly value="{{ values|get_item:'total_curr_assets_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="total_curr_assets_company_current" data-key="total_curr_assets_company_current" class="calc-input filing-input" placeholder="0" data-calculated="true" readonly value="{{ values|get_item:'total_curr_assets_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="total_curr_assets_company_prev" data-key="total_curr_assets_company_prev" class="calc-input filing-input" placeholder="0" data-calculated="true" readonly value="{{ values|get_item:'total_curr_assets_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- ── Non-Current Assets sub-header ── -->
+        <tr class="sub-section-row"><td colspan="6">Non-Current Assets</td></tr>
+
+        <!-- Trade and other receivables NC -->
+        <tr class="data-row">
+          <td><div class="line-item-cell">
+              <span class="line-label">Trade and other receivables (incl. contract assets &amp; restricted cash), non-current{% if "trade_and_other_receivables_nc_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}</span>
+              <input type="text" name="trade_and_other_receivables_nc_company_label" data-key="trade_and_other_receivables_nc_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'trade_and_other_receivables_nc_company_label'|default:'' }}">
+            </div></td>
+          <td class="note-td"><input type="text" name="trade_and_other_receivables_nc_note" data-key="trade_and_other_receivables_nc_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'trade_and_other_receivables_nc_note'|default:'' }}">
+          <button type="button"
+                class="btn btn-sm btn-outline-primary footnote-btn"
+                data-key="trade_and_other_receivables_nc_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="trade_and_other_receivables_nc_group_current" data-key="trade_and_other_receivables_nc_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'trade_and_other_receivables_nc_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="trade_and_other_receivables_nc_group_prev" data-key="trade_and_other_receivables_nc_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'trade_and_other_receivables_nc_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="trade_and_other_receivables_nc_company_current" data-key="trade_and_other_receivables_nc_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'trade_and_other_receivables_nc_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="trade_and_other_receivables_nc_company_prev" data-key="trade_and_other_receivables_nc_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'trade_and_other_receivables_nc_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Fin assets lease NC -->
+        <tr class="data-row">
+          <td><div class="line-item-cell">
+              <span class="line-label">Financial assets — lease receivables, non-current{% if "fin_assets_lease_receivables_nc_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}</span>
+              <input type="text" name="fin_assets_lease_receivables_nc_company_label" data-key="fin_assets_lease_receivables_nc_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'fin_assets_lease_receivables_nc_company_label'|default:'' }}">
+            </div></td>
+          <td class="note-td"><input type="text" name="fin_assets_lease_receivables_nc_note" data-key="fin_assets_lease_receivables_nc_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'fin_assets_lease_receivables_nc_note'|default:'' }}">
+          <button type="button"
+                class="btn btn-sm btn-outline-primary footnote-btn"
+                data-key="fin_assets_lease_receivables_nc_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="fin_assets_lease_receivables_nc_group_current" data-key="fin_assets_lease_receivables_nc_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_assets_lease_receivables_nc_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="fin_assets_lease_receivables_nc_group_prev" data-key="fin_assets_lease_receivables_nc_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_assets_lease_receivables_nc_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="fin_assets_lease_receivables_nc_company_current" data-key="fin_assets_lease_receivables_nc_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_assets_lease_receivables_nc_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="fin_assets_lease_receivables_nc_company_prev" data-key="fin_assets_lease_receivables_nc_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_assets_lease_receivables_nc_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Fin assets derivatives NC -->
+        <tr class="data-row">
+          <td><div class="line-item-cell">
+              <span class="line-label">Financial assets — derivatives, non-current{% if "fin_assets_derivatives_nc_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}</span>
+              <input type="text" name="fin_assets_derivatives_nc_company_label" data-key="fin_assets_derivatives_nc_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'fin_assets_derivatives_nc_company_label'|default:'' }}">
+            </div></td>
+          <td class="note-td"><input type="text" name="fin_assets_derivatives_nc_note" data-key="fin_assets_derivatives_nc_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'fin_assets_derivatives_nc_note'|default:'' }}">
+          <button type="button"
+                class="btn btn-sm btn-outline-primary footnote-btn"
+                data-key="fin_assets_derivatives_nc_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="fin_assets_derivatives_nc_group_current" data-key="fin_assets_derivatives_nc_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_assets_derivatives_nc_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="fin_assets_derivatives_nc_group_prev" data-key="fin_assets_derivatives_nc_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_assets_derivatives_nc_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="fin_assets_derivatives_nc_company_current" data-key="fin_assets_derivatives_nc_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_assets_derivatives_nc_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="fin_assets_derivatives_nc_company_prev" data-key="fin_assets_derivatives_nc_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_assets_derivatives_nc_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Fin assets FVTPL NC -->
+        <tr class="data-row">
+          <td><div class="line-item-cell">
+              <span class="line-label">Financial assets — at fair value through profit or loss, non-current{% if "fin_assets_at_fair_value_through_profit_or_loss_nc_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}</span>
+              <input type="text" name="fin_assets_at_fair_value_through_profit_or_loss_nc_company_label" data-key="fin_assets_at_fair_value_through_profit_or_loss_nc_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'fin_assets_at_fair_value_through_profit_or_loss_nc_company_label'|default:'' }}">
+            </div></td>
+          <td class="note-td"><input type="text" name="fin_assets_at_fair_value_through_profit_or_loss_nc_note" data-key="fin_assets_at_fair_value_through_profit_or_loss_nc_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'fin_assets_at_fair_value_through_profit_or_loss_nc_note'|default:'' }}">
+          <button type="button"
+                class="btn btn-sm btn-outline-primary footnote-btn"
+                data-key="fin_assets_at_fair_value_through_profit_or_loss_nc_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="fin_assets_at_fair_value_through_profit_or_loss_nc_group_current" data-key="fin_assets_at_fair_value_through_profit_or_loss_nc_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_assets_at_fair_value_through_profit_or_loss_nc_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="fin_assets_at_fair_value_through_profit_or_loss_nc_group_prev" data-key="fin_assets_at_fair_value_through_profit_or_loss_nc_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_assets_at_fair_value_through_profit_or_loss_nc_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="fin_assets_at_fair_value_through_profit_or_loss_nc_company_current" data-key="fin_assets_at_fair_value_through_profit_or_loss_nc_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_assets_at_fair_value_through_profit_or_loss_nc_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="fin_assets_at_fair_value_through_profit_or_loss_nc_company_prev" data-key="fin_assets_at_fair_value_through_profit_or_loss_nc_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_assets_at_fair_value_through_profit_or_loss_nc_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Other financial assets NC -->
+        <tr class="data-row">
+          <td><div class="line-item-cell">
+              <span class="line-label">Other financial assets, non-current{% if "other_fin_assets_nc_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}</span>
+              <input type="text" name="other_fin_assets_nc_company_label" data-key="other_fin_assets_nc_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'other_fin_assets_nc_company_label'|default:'' }}">
+            </div></td>
+          <td class="note-td"><input type="text" name="other_fin_assets_nc_note" data-key="other_fin_assets_nc_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'other_fin_assets_nc_note'|default:'' }}">
+          <button type="button"
+                class="btn btn-sm btn-outline-primary footnote-btn"
+                data-key="other_fin_assets_nc_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="other_fin_assets_nc_group_current" data-key="other_fin_assets_nc_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'other_fin_assets_nc_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="other_fin_assets_nc_group_prev" data-key="other_fin_assets_nc_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'other_fin_assets_nc_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="other_fin_assets_nc_company_current" data-key="other_fin_assets_nc_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'other_fin_assets_nc_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="other_fin_assets_nc_company_prev" data-key="other_fin_assets_nc_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'other_fin_assets_nc_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- PPE -->
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Property, plant and equipment, non-current{% if "property_plant_and_equipment_nc_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}
+              <button type="button" class="info-btn" onclick="navigateToPPEDisclosure()" title="View detailed PPE breakdown"><i class="fas fa-info"></i></button></span>
+              <input type="text" name="property_plant_and_equipment_nc_company_label" data-key="property_plant_and_equipment_nc_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'property_plant_and_equipment_nc_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="note-td"><input type="text" name="property_plant_and_equipment_nc_note" data-key="property_plant_and_equipment_nc_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'property_plant_and_equipment_nc_note'|default:'' }}">
+          <button type="button"
+                class="btn btn-sm btn-outline-primary footnote-btn"
+                data-key="property_plant_and_equipment_nc_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="property_plant_and_equipment_nc_group_current" data-key="property_plant_and_equipment_nc_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'property_plant_and_equipment_nc_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="property_plant_and_equipment_nc_group_prev" data-key="property_plant_and_equipment_nc_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'property_plant_and_equipment_nc_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="property_plant_and_equipment_nc_company_current" data-key="property_plant_and_equipment_nc_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'property_plant_and_equipment_nc_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="property_plant_and_equipment_nc_company_prev" data-key="property_plant_and_equipment_nc_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'property_plant_and_equipment_nc_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Investment properties -->
+        <tr class="data-row">
+          <td><div class="line-item-cell">
+              <span class="line-label">Investment properties, non-current{% if "investment_properties_nc_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}</span>
+              <input type="text" name="investment_properties_nc_company_label" data-key="investment_properties_nc_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'investment_properties_nc_company_label'|default:'' }}">
+            </div></td>
+          <td class="note-td"><input type="text" name="investment_properties_nc_note" data-key="investment_properties_nc_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'investment_properties_nc_note'|default:'' }}">
+          <button type="button"
+                class="btn btn-sm btn-outline-primary footnote-btn"
+                data-key="investment_properties_nc_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="investment_properties_nc_group_current" data-key="investment_properties_nc_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'investment_properties_nc_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="investment_properties_nc_group_prev" data-key="investment_properties_nc_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'investment_properties_nc_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="investment_properties_nc_company_current" data-key="investment_properties_nc_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'investment_properties_nc_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="investment_properties_nc_company_prev" data-key="investment_properties_nc_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'investment_properties_nc_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Goodwill -->
+        <tr class="data-row">
+          <td><div class="line-item-cell">
+              <span class="line-label">Goodwill, non-current{% if "goodwill_nc_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}</span>
+              <input type="text" name="goodwill_nc_company_label" data-key="goodwill_nc_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'goodwill_nc_company_label'|default:'' }}">
+            </div></td>
+          <td class="note-td"><input type="text" name="goodwill_nc_note" data-key="goodwill_nc_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'goodwill_nc_note'|default:'' }}">
+          <button type="button"
+                class="btn btn-sm btn-outline-primary footnote-btn"
+                data-key="goodwill_nc_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="goodwill_nc_group_current" data-key="goodwill_nc_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'goodwill_nc_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="goodwill_nc_group_prev" data-key="goodwill_nc_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'goodwill_nc_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="goodwill_nc_company_current" data-key="goodwill_nc_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'goodwill_nc_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="goodwill_nc_company_prev" data-key="goodwill_nc_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'goodwill_nc_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Intangible assets -->
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Intangible assets (excl. goodwill), non-current{% if "intangible_assets_nc_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}
+              <button type="button" class="info-btn" onclick="navigateToIntangibleDisclosure()" title="View detailed intangible assets breakdown"><i class="fas fa-info"></i></button></span>
+              <input type="text" name="intangible_assets_nc_company_label" data-key="intangible_assets_nc_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'intangible_assets_nc_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="note-td"><input type="text" name="intangible_assets_nc_note" data-key="intangible_assets_nc_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'intangible_assets_nc_note'|default:'' }}">
+          <button type="button"
+                class="btn btn-sm btn-outline-primary footnote-btn"
+                data-key="intangible_assets_nc_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="intangible_assets_nc_group_current" data-key="intangible_assets_nc_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'intangible_assets_nc_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="intangible_assets_nc_group_prev" data-key="intangible_assets_nc_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'intangible_assets_nc_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="intangible_assets_nc_company_current" data-key="intangible_assets_nc_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'intangible_assets_nc_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="intangible_assets_nc_company_prev" data-key="intangible_assets_nc_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'intangible_assets_nc_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Investments in subsidiaries -->
+        <tr class="data-row">
+          <td><div class="line-item-cell">
+              <span class="line-label">Investments in subsidiaries, joint ventures and associates, non-current{% if "investments_in_subsidiaries_joint_ventures_and_associates_nc_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}</span>
+              <input type="text" name="investments_in_subsidiaries_joint_ventures_and_associates_nc_company_label" data-key="investments_in_subsidiaries_joint_ventures_and_associates_nc_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'investments_in_subsidiaries_joint_ventures_and_associates_nc_company_label'|default:'' }}">
+            </div></td>
+          <td class="note-td"><input type="text" name="investments_in_subsidiaries_joint_ventures_and_associates_nc_note" data-key="investments_in_subsidiaries_joint_ventures_and_associates_nc_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'investments_in_subsidiaries_joint_ventures_and_associates_nc_note'|default:'' }}">
+            <button type="button"
+          class="btn btn-sm btn-outline-primary footnote-btn"
+          data-key="investments_in_subsidiaries_joint_ventures_and_associates_nc_note">
+    📄
+  </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="investments_in_subsidiaries_joint_ventures_and_associates_nc_group_current" data-key="investments_in_subsidiaries_joint_ventures_and_associates_nc_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'investments_in_subsidiaries_joint_ventures_and_associates_nc_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="investments_in_subsidiaries_joint_ventures_and_associates_nc_group_prev" data-key="investments_in_subsidiaries_joint_ventures_and_associates_nc_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'investments_in_subsidiaries_joint_ventures_and_associates_nc_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="investments_in_subsidiaries_joint_ventures_and_associates_nc_company_current" data-key="investments_in_subsidiaries_joint_ventures_and_associates_nc_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'investments_in_subsidiaries_joint_ventures_and_associates_nc_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="investments_in_subsidiaries_joint_ventures_and_associates_nc_company_prev" data-key="investments_in_subsidiaries_joint_ventures_and_associates_nc_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'investments_in_subsidiaries_joint_ventures_and_associates_nc_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Deferred tax assets NC -->
+        <tr class="data-row">
+          <td><div class="line-item-cell">
+              <span class="line-label">Deferred tax assets, non-current{% if "deferred_tax_assets_nc_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}</span>
+              <input type="text" name="deferred_tax_assets_nc_company_label" data-key="deferred_tax_assets_nc_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'deferred_tax_assets_nc_company_label'|default:'' }}">
+            </div></td>
+          <td class="note-td"><input type="text" name="deferred_tax_assets_nc_note" data-key="deferred_tax_assets_nc_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'deferred_tax_assets_nc_note'|default:'' }}">
+          <button type="button"
+                class="btn btn-sm btn-outline-primary footnote-btn"
+                data-key="deferred_tax_assets_nc_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="deferred_tax_assets_nc_group_current" data-key="deferred_tax_assets_nc_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'deferred_tax_assets_nc_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="deferred_tax_assets_nc_group_prev" data-key="deferred_tax_assets_nc_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'deferred_tax_assets_nc_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="deferred_tax_assets_nc_company_current" data-key="deferred_tax_assets_nc_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'deferred_tax_assets_nc_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="deferred_tax_assets_nc_company_prev" data-key="deferred_tax_assets_nc_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'deferred_tax_assets_nc_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Other non-financial assets NC -->
+        <tr class="data-row">
+          <td><div class="line-item-cell">
+              <span class="line-label">Other non-financial assets, non-current{% if "other_non_fin_assets_nc_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}</span>
+              <input type="text" name="other_non_fin_assets_nc_company_label" data-key="other_non_fin_assets_nc_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'other_non_fin_assets_nc_company_label'|default:'' }}">
+            </div></td>
+          <td class="note-td"><input type="text" name="other_non_fin_assets_nc_note" data-key="other_non_fin_assets_nc_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'other_non_fin_assets_nc_note'|default:'' }}">
+          <button type="button"
+                class="btn btn-sm btn-outline-primary footnote-btn"
+                data-key="other_non_fin_assets_nc_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="other_non_fin_assets_nc_group_current" data-key="other_non_fin_assets_nc_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'other_non_fin_assets_nc_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="other_non_fin_assets_nc_group_prev" data-key="other_non_fin_assets_nc_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'other_non_fin_assets_nc_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="other_non_fin_assets_nc_company_current" data-key="other_non_fin_assets_nc_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'other_non_fin_assets_nc_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="other_non_fin_assets_nc_company_prev" data-key="other_non_fin_assets_nc_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'other_non_fin_assets_nc_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- TOTAL NON-CURRENT ASSETS -->
+        <tr class="total-row total-nc-row">
+          <td><div class="total-label"><span class="calc-icon"><i class="fas fa-plus"></i></span>Total non-current assets{% if "total_nc_assets_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}</div></td>
+          <td class="note-td"><input type="text" name="total_nc_assets_note" data-key="total_nc_assets_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'total_nc_assets_note'|default:'' }}"></td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="total_nc_assets_group_current" data-key="total_nc_assets_group_current" class="calc-input filing-input" placeholder="0" data-calculated="true" readonly value="{{ values|get_item:'total_nc_assets_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="total_nc_assets_group_prev" data-key="total_nc_assets_group_prev" class="calc-input filing-input" placeholder="0" data-calculated="true" readonly value="{{ values|get_item:'total_nc_assets_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="total_nc_assets_company_current" data-key="total_nc_assets_company_current" class="calc-input filing-input" placeholder="0" data-calculated="true" readonly value="{{ values|get_item:'total_nc_assets_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="total_nc_assets_company_prev" data-key="total_nc_assets_company_prev" class="calc-input filing-input" placeholder="0" data-calculated="true" readonly value="{{ values|get_item:'total_nc_assets_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- GRAND TOTAL ASSETS -->
+        <tr class="total-row grand-total-row">
+          <td><div class="total-label"><span class="calc-icon"><i class="fas fa-equals"></i></span>Total assets{% if "total_assets_group_current" in mandatory_fields %}<span class="req" style="color:#f87171">*</span>{% endif %}</div></td>
+          <td class="note-td"><input type="text" name="total_assets_note" data-key="total_assets_note" class="note-input filing-input" placeholder="Note" style="color:#fff;background:transparent;" value="{{ values|get_item:'total_assets_note'|default:'' }}"></td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="total_assets_group_current" data-key="total_assets_group_current" class="calc-input filing-input" placeholder="0" data-calculated="true" readonly value="{{ values|get_item:'total_assets_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="total_assets_group_prev" data-key="total_assets_group_prev" class="calc-input filing-input" placeholder="0" data-calculated="true" readonly value="{{ values|get_item:'total_assets_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="total_assets_company_current" data-key="total_assets_company_current" class="calc-input filing-input" placeholder="0" data-calculated="true" readonly value="{{ values|get_item:'total_assets_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="total_assets_company_prev" data-key="total_assets_company_prev" class="calc-input filing-input" placeholder="0" data-calculated="true" readonly value="{{ values|get_item:'total_assets_company_prev'|default:'' }}"></td>
+        </tr>
+
+      </tbody>
+    </table>
+    </div>
+  </div><!-- /assets section-card -->
+
+
+  <!-- ══════════════════════════════════════════════
+       LIABILITIES
+  ═══════════════════════════════════════════════ -->
+  <div class="section-card">
+    <div class="section-header">
+      <span class="section-icon liab">L</span>
+      <h3>Liabilities</h3>
+    </div>
+
+    <div class="table-scroll">
+    <table class="fin-table">
+      <thead>
+        <tr>
+          <th style="min-width:260px">Line Item</th>
+          <th class="note-col">Note</th>
+          {% if nature == 'consolidated' %}
+          <th class="num-col col-group-header blue">GROUP<br><span class="sub-header">Current</span></th>
+          <th class="num-col col-group-header blue">GROUP<br><span class="sub-header">Prior</span></th>
+          {% endif %}
+          <th class="num-col col-group-header teal">COMPANY<br><span class="sub-header">Current</span></th>
+          <th class="num-col col-group-header teal">COMPANY<br><span class="sub-header">Prior</span></th>
+        </tr>
+      </thead>
+      <tbody>
+
+        <tr class="sub-section-row"><td colspan="6">Current Liabilities</td></tr>
+
+        <!-- Trade and other payables curr -->
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Trade and other payables (incl. contract liabilities), current{% if "trade_and_other_payables_curr_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}
+              <button type="button" class="info-btn" onclick="navigateToTradePayablesDisclosure()" title="View detailed trade payables breakdown"><i class="fas fa-info"></i></button></span>
+              <input type="text" name="trade_and_other_payables_curr_company_label" data-key="trade_and_other_payables_curr_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'trade_and_other_payables_curr_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="note-td"><input type="text" name="trade_and_other_payables_curr_note" data-key="trade_and_other_payables_curr_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'trade_and_other_payables_curr_note'|default:'' }}">
+          <button type="button"
+                class="btn btn-sm btn-outline-primary footnote-btn"
+                data-key="trade_and_other_payables_curr_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="trade_and_other_payables_curr_group_current" data-key="trade_and_other_payables_curr_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'trade_and_other_payables_curr_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="trade_and_other_payables_curr_group_prev" data-key="trade_and_other_payables_curr_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'trade_and_other_payables_curr_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="trade_and_other_payables_curr_company_current" data-key="trade_and_other_payables_curr_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'trade_and_other_payables_curr_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="trade_and_other_payables_curr_company_prev" data-key="trade_and_other_payables_curr_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'trade_and_other_payables_curr_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Loans and borrowings curr -->
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Loans and borrowings, current{% if "loans_and_borrowings_curr_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}
+              <button type="button" class="info-btn" onclick="navigateToLoansDisclosure()" title="View detailed loans and borrowings breakdown"><i class="fas fa-info"></i></button></span>
+              <input type="text" name="loans_and_borrowings_curr_company_label" data-key="loans_and_borrowings_curr_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'loans_and_borrowings_curr_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="note-td"><input type="text" name="loans_and_borrowings_curr_note" data-key="loans_and_borrowings_curr_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'loans_and_borrowings_curr_note'|default:'' }}">
+          <button type="button"
+                class="btn btn-sm btn-outline-primary footnote-btn"
+                data-key="loans_and_borrowings_curr_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="loans_and_borrowings_curr_group_current" data-key="loans_and_borrowings_curr_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'loans_and_borrowings_curr_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="loans_and_borrowings_curr_group_prev" data-key="loans_and_borrowings_curr_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'loans_and_borrowings_curr_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="loans_and_borrowings_curr_company_current" data-key="loans_and_borrowings_curr_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'loans_and_borrowings_curr_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="loans_and_borrowings_curr_company_prev" data-key="loans_and_borrowings_curr_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'loans_and_borrowings_curr_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Fin liabs derivatives FVTPL curr -->
+        <tr class="data-row">
+          <td><div class="line-item-cell">
+              <span class="line-label">Financial liabilities — derivatives and at FVTPL, current{% if "fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_curr_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}</span>
+              <input type="text" name="fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_curr_company_label" data-key="fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_curr_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_curr_company_label'|default:'' }}">
+            </div></td>
+          <td class="note-td"><input type="text" name="fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_curr_note" data-key="fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_curr_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_curr_note'|default:'' }}">
+          <button type="button"
+                class="btn btn-sm btn-outline-primary footnote-btn"
+                data-key="fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_curr_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_curr_group_current" data-key="fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_curr_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_curr_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_curr_group_prev" data-key="fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_curr_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_curr_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_curr_company_current" data-key="fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_curr_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_curr_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_curr_company_prev" data-key="fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_curr_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_curr_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Fin liabs lease curr -->
+        <tr class="data-row">
+          <td><div class="line-item-cell">
+              <span class="line-label">Financial liabilities — lease liabilities, current{% if "fin_liabs_lease_liabilities_curr_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}</span>
+              <input type="text" name="fin_liabs_lease_liabilities_curr_company_label" data-key="fin_liabs_lease_liabilities_curr_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'fin_liabs_lease_liabilities_curr_company_label'|default:'' }}">
+            </div></td>
+          <td class="note-td"><input type="text" name="fin_liabs_lease_liabilities_curr_note" data-key="fin_liabs_lease_liabilities_curr_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'fin_liabs_lease_liabilities_curr_note'|default:'' }}">
+          <button type="button"
+                class="btn btn-sm btn-outline-primary footnote-btn"
+                data-key="fin_liabs_lease_liabilities_curr_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="fin_liabs_lease_liabilities_curr_group_current" data-key="fin_liabs_lease_liabilities_curr_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_liabs_lease_liabilities_curr_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="fin_liabs_lease_liabilities_curr_group_prev" data-key="fin_liabs_lease_liabilities_curr_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_liabs_lease_liabilities_curr_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="fin_liabs_lease_liabilities_curr_company_current" data-key="fin_liabs_lease_liabilities_curr_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_liabs_lease_liabilities_curr_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="fin_liabs_lease_liabilities_curr_company_prev" data-key="fin_liabs_lease_liabilities_curr_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_liabs_lease_liabilities_curr_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Other fin liabs curr (note: original had duplicate name bug, preserved as-is) -->
+        <tr class="data-row">
+          <td><div class="line-item-cell">Other financial liabilities, current{% if "other_fin_liabs_curr_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}</div></td>
+          <td class="note-td"><input type="text" name="other_fin_liabs_curr_note" data-key="other_fin_liabs_curr_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'other_fin_liabs_curr_note'|default:'' }}">
+          <button type="button"
+                class="btn btn-sm btn-outline-primary footnote-btn"
+                data-key="other_fin_liabs_curr_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="other_fin_liabs_curr_group_current" data-key="other_fin_liabs_curr_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'other_fin_liabs_curr_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="other_fin_liabs_curr_group_prev" data-key="other_fin_liabs_curr_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'other_fin_liabs_curr_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="other_fin_liabs_curr_company_current" data-key="other_fin_liabs_curr_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'other_fin_liabs_curr_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="other_fin_liabs_curr_company_prev" data-key="other_fin_liabs_curr_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'other_fin_liabs_curr_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Income tax liabilities curr -->
+        <tr class="data-row">
+          <td><div class="line-item-cell">
+              <span class="line-label">Income tax liabilities, current{% if "income_tax_liabilities_curr_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}</span>
+              <input type="text" name="income_tax_liabilities_curr_company_label" data-key="income_tax_liabilities_curr_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'income_tax_liabilities_curr_company_label'|default:'' }}">
+            </div></td>
+          <td class="note-td"><input type="text" name="income_tax_liabilities_curr_note" data-key="income_tax_liabilities_curr_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'income_tax_liabilities_curr_note'|default:'' }}">
+          <button type="button"
+                class="btn btn-sm btn-outline-primary footnote-btn"
+                data-key="income_tax_liabilities_curr_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="income_tax_liabilities_curr_group_current" data-key="income_tax_liabilities_curr_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'income_tax_liabilities_curr_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="income_tax_liabilities_curr_group_prev" data-key="income_tax_liabilities_curr_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'income_tax_liabilities_curr_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="income_tax_liabilities_curr_company_current" data-key="income_tax_liabilities_curr_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'income_tax_liabilities_curr_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="income_tax_liabilities_curr_company_prev" data-key="income_tax_liabilities_curr_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'income_tax_liabilities_curr_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Provisions curr -->
+        <tr class="data-row">
+          <td><div class="line-item-cell">
+              <span class="line-label">Provisions (excl. income tax liabilities), current{% if "provisions_curr_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}</span>
+              <input type="text" name="provisions_curr_company_label" data-key="provisions_curr_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'provisions_curr_company_label'|default:'' }}">
+            </div></td>
+          <td class="note-td"><input type="text" name="provisions_curr_note" data-key="provisions_curr_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'provisions_curr_note'|default:'' }}">
+          <button type="button"
+                class="btn btn-sm btn-outline-primary footnote-btn"
+                data-key="provisions_curr_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="provisions_curr_group_current" data-key="provisions_curr_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'provisions_curr_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="provisions_curr_group_prev" data-key="provisions_curr_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'provisions_curr_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="provisions_curr_company_current" data-key="provisions_curr_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'provisions_curr_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="provisions_curr_company_prev" data-key="provisions_curr_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'provisions_curr_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Other non-fin liabs curr -->
+        <tr class="data-row">
+          <td><div class="line-item-cell">
+              <span class="line-label">Other non-financial liabilities, current{% if "other_non_fin_liabs_curr_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}</span>
+              <input type="text" name="other_non_fin_liabs_curr_company_label" data-key="other_non_fin_liabs_curr_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'other_non_fin_liabs_curr_company_label'|default:'' }}">
+            </div></td>
+          <td class="note-td"><input type="text" name="other_non_fin_liabs_curr_note" data-key="other_non_fin_liabs_curr_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'other_non_fin_liabs_curr_note'|default:'' }}">
+          <button type="button"
+                class="btn btn-sm btn-outline-primary footnote-btn"
+                data-key="other_non_fin_liabs_curr_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="other_non_fin_liabs_curr_group_current" data-key="other_non_fin_liabs_curr_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'other_non_fin_liabs_curr_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="other_non_fin_liabs_curr_group_prev" data-key="other_non_fin_liabs_curr_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'other_non_fin_liabs_curr_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="other_non_fin_liabs_curr_company_current" data-key="other_non_fin_liabs_curr_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'other_non_fin_liabs_curr_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="other_non_fin_liabs_curr_company_prev" data-key="other_non_fin_liabs_curr_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'other_non_fin_liabs_curr_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Liabilities held for sale -->
+        <tr class="data-row">
+          <td><div class="line-item-cell">
+              <span class="line-label">Liabilities in disposal groups classified as held for sale{% if "liabilities_included_in_disposal_groups_classified_as_held_for_sale_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}</span>
+              <input type="text" name="liabilities_included_in_disposal_groups_classified_as_held_for_sale_company_label" data-key="liabilities_included_in_disposal_groups_classified_as_held_for_sale_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'liabilities_included_in_disposal_groups_classified_as_held_for_sale_company_label'|default:'' }}">
+            </div></td>
+          <td class="note-td"><input type="text" name="liabilities_included_in_disposal_groups_classified_as_held_for_sale_note" data-key="liabilities_included_in_disposal_groups_classified_as_held_for_sale_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'liabilities_included_in_disposal_groups_classified_as_held_for_sale_note'|default:'' }}">
+          <button type="button"
+                class="btn btn-sm btn-outline-primary footnote-btn"
+                data-key="liabilities_included_in_disposal_groups_classified_as_held_for_sale_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="liabilities_included_in_disposal_groups_classified_as_held_for_sale_group_current" data-key="liabilities_included_in_disposal_groups_classified_as_held_for_sale_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'liabilities_included_in_disposal_groups_classified_as_held_for_sale_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="liabilities_included_in_disposal_groups_classified_as_held_for_sale_group_prev" data-key="liabilities_included_in_disposal_groups_classified_as_held_for_sale_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'liabilities_included_in_disposal_groups_classified_as_held_for_sale_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="liabilities_included_in_disposal_groups_classified_as_held_for_sale_company_current" data-key="liabilities_included_in_disposal_groups_classified_as_held_for_sale_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'liabilities_included_in_disposal_groups_classified_as_held_for_sale_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="liabilities_included_in_disposal_groups_classified_as_held_for_sale_company_prev" data-key="liabilities_included_in_disposal_groups_classified_as_held_for_sale_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'liabilities_included_in_disposal_groups_classified_as_held_for_sale_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- TOTAL CURRENT LIABILITIES -->
+        <tr class="total-row liab-total-row">
+          <td><div class="total-label"><span class="calc-icon"><i class="fas fa-plus"></i></span>Total current liabilities{% if "total_curr_liabilities_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}</div></td>
+          <td class="note-td"><input type="text" name="total_curr_liabilities_note" data-key="total_curr_liabilities_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'total_curr_liabilities_note'|default:'' }}"></td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="total_curr_liabilities_group_current" data-key="total_curr_liabilities_group_current" class="calc-input filing-input" placeholder="0" data-calculated="true" readonly value="{{ values|get_item:'total_curr_liabilities_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="total_curr_liabilities_group_prev" data-key="total_curr_liabilities_group_prev" class="calc-input filing-input" placeholder="0" data-calculated="true" readonly value="{{ values|get_item:'total_curr_liabilities_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="total_curr_liabilities_company_current" data-key="total_curr_liabilities_company_current" class="calc-input filing-input" placeholder="0" data-calculated="true" readonly value="{{ values|get_item:'total_curr_liabilities_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="total_curr_liabilities_company_prev" data-key="total_curr_liabilities_company_prev" class="calc-input filing-input" placeholder="0" data-calculated="true" readonly value="{{ values|get_item:'total_curr_liabilities_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- ── Non-Current Liabilities sub-header ── -->
+        <tr class="sub-section-row"><td colspan="6">Non-Current Liabilities</td></tr>
+
+        <!-- Trade payables NC -->
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Trade and other payables (incl. contract liabilities), non-current{% if "trade_and_other_payables_nc_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}
+              <button type="button" class="info-btn" onclick="navigateToTradePayablesDisclosure()" title="View detailed trade payables breakdown"><i class="fas fa-info"></i></button></span>
+              <input type="text" name="trade_and_other_payables_nc_company_label" data-key="trade_and_other_payables_nc_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'trade_and_other_payables_nc_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="note-td"><input type="text" name="trade_and_other_payables_nc_note" data-key="trade_and_other_payables_nc_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'trade_and_other_payables_nc_note'|default:'' }}">
+          <button type="button"
+                class="btn btn-sm btn-outline-primary footnote-btn"
+                data-key="trade_and_other_payables_nc_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="trade_and_other_payables_nc_group_current" data-key="trade_and_other_payables_nc_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'trade_and_other_payables_nc_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="trade_and_other_payables_nc_group_prev" data-key="trade_and_other_payables_nc_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'trade_and_other_payables_nc_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="trade_and_other_payables_nc_company_current" data-key="trade_and_other_payables_nc_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'trade_and_other_payables_nc_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="trade_and_other_payables_nc_company_prev" data-key="trade_and_other_payables_nc_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'trade_and_other_payables_nc_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Loans NC -->
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Loans and borrowings, non-current{% if "loans_and_borrowings_nc_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}
+              <button type="button" class="info-btn" onclick="navigateToLoansDisclosure()" title="View detailed loans and borrowings breakdown"><i class="fas fa-info"></i></button></span>
+              <input type="text" name="loans_and_borrowings_nc_company_label" data-key="loans_and_borrowings_nc_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'loans_and_borrowings_nc_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="note-td"><input type="text" name="loans_and_borrowings_nc_note" data-key="loans_and_borrowings_nc_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'loans_and_borrowings_nc_note'|default:'' }}">
+          <button type="button"
+                class="btn btn-sm btn-outline-primary footnote-btn"
+                data-key="loans_and_borrowings_nc_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="loans_and_borrowings_nc_group_current" data-key="loans_and_borrowings_nc_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'loans_and_borrowings_nc_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="loans_and_borrowings_nc_group_prev" data-key="loans_and_borrowings_nc_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'loans_and_borrowings_nc_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="loans_and_borrowings_nc_company_current" data-key="loans_and_borrowings_nc_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'loans_and_borrowings_nc_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="loans_and_borrowings_nc_company_prev" data-key="loans_and_borrowings_nc_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'loans_and_borrowings_nc_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Fin liabs derivatives FVTPL NC -->
+        <tr class="data-row">
+          <td><div class="line-item-cell">
+              <span class="line-label">Financial liabilities — derivatives and at FVTPL, non-current{% if "fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_nc_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}</span>
+              <input type="text" name="fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_nc_company_label" data-key="fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_nc_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_nc_company_label'|default:'' }}">
+            </div></td>
+          <td class="note-td"><input type="text" name="fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_nc_note" data-key="fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_nc_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_nc_note'|default:'' }}">
+          <button type="button"
+                class="btn btn-sm btn-outline-primary footnote-btn"
+                data-key="fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_nc_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_nc_group_current" data-key="fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_nc_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_nc_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_nc_group_prev" data-key="fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_nc_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_nc_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_nc_company_current" data-key="fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_nc_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_nc_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_nc_company_prev" data-key="fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_nc_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_nc_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Fin liabs lease NC -->
+        <tr class="data-row">
+          <td><div class="line-item-cell">
+              <span class="line-label">Financial liabilities — lease liabilities, non-current{% if "fin_liabs_lease_liabilities_nc_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}</span>
+              <input type="text" name="fin_liabs_lease_liabilities_nc_company_label" data-key="fin_liabs_lease_liabilities_nc_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'fin_liabs_lease_liabilities_nc_company_label'|default:'' }}">
+            </div></td>
+          <td class="note-td"><input type="text" name="fin_liabs_lease_liabilities_nc_note" data-key="fin_liabs_lease_liabilities_nc_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'fin_liabs_lease_liabilities_nc_note'|default:'' }}">
+          <button type="button"
+                class="btn btn-sm btn-outline-primary footnote-btn"
+                data-key="fin_liabs_lease_liabilities_nc_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="fin_liabs_lease_liabilities_nc_group_current" data-key="fin_liabs_lease_liabilities_nc_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_liabs_lease_liabilities_nc_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="fin_liabs_lease_liabilities_nc_group_prev" data-key="fin_liabs_lease_liabilities_nc_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_liabs_lease_liabilities_nc_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="fin_liabs_lease_liabilities_nc_company_current" data-key="fin_liabs_lease_liabilities_nc_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_liabs_lease_liabilities_nc_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="fin_liabs_lease_liabilities_nc_company_prev" data-key="fin_liabs_lease_liabilities_nc_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'fin_liabs_lease_liabilities_nc_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Other fin liabs NC -->
+        <tr class="data-row">
+          <td><div class="line-item-cell">
+              <span class="line-label">Other financial liabilities, non-current{% if "other_fin_liabs_nc_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}</span>
+              <input type="text" name="other_fin_liabs_nc_company_label" data-key="other_fin_liabs_nc_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'other_fin_liabs_nc_company_label'|default:'' }}">
+            </div></td>
+          <td class="note-td"><input type="text" name="other_fin_liabs_nc_note" data-key="other_fin_liabs_nc_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'other_fin_liabs_nc_note'|default:'' }}">
+          <button type="button"
+                class="btn btn-sm btn-outline-primary footnote-btn"
+                data-key="other_fin_liabs_nc_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="other_fin_liabs_nc_group_current" data-key="other_fin_liabs_nc_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'other_fin_liabs_nc_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="other_fin_liabs_nc_group_prev" data-key="other_fin_liabs_nc_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'other_fin_liabs_nc_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="other_fin_liabs_nc_company_current" data-key="other_fin_liabs_nc_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'other_fin_liabs_nc_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="other_fin_liabs_nc_company_prev" data-key="other_fin_liabs_nc_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'other_fin_liabs_nc_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Deferred tax liabilities NC -->
+        <tr class="data-row">
+          <td><div class="line-item-cell">
+              <span class="line-label">Deferred tax liabilities, non-current{% if "deferred_tax_liabilities_nc_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}</span>
+              <input type="text" name="deferred_tax_liabilities_nc_company_label" data-key="deferred_tax_liabilities_nc_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'deferred_tax_liabilities_nc_company_label'|default:'' }}">
+            </div></td>
+          <td class="note-td"><input type="text" name="deferred_tax_liabilities_nc_note" data-key="deferred_tax_liabilities_nc_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'deferred_tax_liabilities_nc_note'|default:'' }}">
+          <button type="button"
+                class="btn btn-sm btn-outline-primary footnote-btn"
+                data-key="deferred_tax_liabilities_nc_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="deferred_tax_liabilities_nc_group_current" data-key="deferred_tax_liabilities_nc_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'deferred_tax_liabilities_nc_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="deferred_tax_liabilities_nc_group_prev" data-key="deferred_tax_liabilities_nc_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'deferred_tax_liabilities_nc_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="deferred_tax_liabilities_nc_company_current" data-key="deferred_tax_liabilities_nc_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'deferred_tax_liabilities_nc_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="deferred_tax_liabilities_nc_company_prev" data-key="deferred_tax_liabilities_nc_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'deferred_tax_liabilities_nc_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Provisions NC -->
+        <tr class="data-row">
+          <td><div class="line-item-cell">
+              <span class="line-label">Provisions (incl. non-current income tax liabilities), non-current{% if "provisions_nc_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}</span>
+              <input type="text" name="provisions_nc_company_label" data-key="provisions_nc_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'provisions_nc_company_label'|default:'' }}">
+            </div></td>
+          <td class="note-td"><input type="text" name="provisions_nc_note" data-key="provisions_nc_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'provisions_nc_note'|default:'' }}">
+          <button type="button"
+                class="btn btn-sm btn-outline-primary footnote-btn"
+                data-key="provisions_nc_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="provisions_nc_group_current" data-key="provisions_nc_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'provisions_nc_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="provisions_nc_group_prev" data-key="provisions_nc_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'provisions_nc_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="provisions_nc_company_current" data-key="provisions_nc_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'provisions_nc_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="provisions_nc_company_prev" data-key="provisions_nc_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'provisions_nc_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Other non-fin liabs NC -->
+        <tr class="data-row">
+          <td><div class="line-item-cell">
+              <span class="line-label">Other non-financial liabilities, non-current{% if "other_non_fin_liabs_nc_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}</span>
+              <input type="text" name="other_non_fin_liabs_nc_company_label" data-key="other_non_fin_liabs_nc_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'other_non_fin_liabs_nc_company_label'|default:'' }}">
+            </div></td>
+          <td class="note-td"><input type="text" name="other_non_fin_liabs_nc_note" data-key="other_non_fin_liabs_nc_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'other_non_fin_liabs_nc_note'|default:'' }}">
+          <button type="button"
+          class="btn btn-sm btn-outline-primary footnote-btn"
+          data-key="other_non_fin_liabs_nc_note">
+    📄
+  </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="other_non_fin_liabs_nc_group_current" data-key="other_non_fin_liabs_nc_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'other_non_fin_liabs_nc_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="other_non_fin_liabs_nc_group_prev" data-key="other_non_fin_liabs_nc_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'other_non_fin_liabs_nc_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="other_non_fin_liabs_nc_company_current" data-key="other_non_fin_liabs_nc_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'other_non_fin_liabs_nc_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="other_non_fin_liabs_nc_company_prev" data-key="other_non_fin_liabs_nc_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'other_non_fin_liabs_nc_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- TOTAL NON-CURRENT LIABILITIES -->
+        <tr class="total-row liab-total-row">
+          <td><div class="total-label"><span class="calc-icon"><i class="fas fa-plus"></i></span>Total non-current liabilities{% if "total_nc_liabilities_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}</div></td>
+          <td class="note-td"><input type="text" name="total_nc_liabilities_note" data-key="total_nc_liabilities_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'total_nc_liabilities_note'|default:'' }}"></td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="total_nc_liabilities_group_current" data-key="total_nc_liabilities_group_current" class="calc-input filing-input" placeholder="0" data-calculated="true" readonly value="{{ values|get_item:'total_nc_liabilities_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="total_nc_liabilities_group_prev" data-key="total_nc_liabilities_group_prev" class="calc-input filing-input" placeholder="0" data-calculated="true" readonly value="{{ values|get_item:'total_nc_liabilities_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="total_nc_liabilities_company_current" data-key="total_nc_liabilities_company_current" class="calc-input filing-input" placeholder="0" data-calculated="true" readonly value="{{ values|get_item:'total_nc_liabilities_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="total_nc_liabilities_company_prev" data-key="total_nc_liabilities_company_prev" class="calc-input filing-input" placeholder="0" data-calculated="true" readonly value="{{ values|get_item:'total_nc_liabilities_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- TOTAL LIABILITIES -->
+        <tr class="total-row grand-total-row">
+          <td><div class="total-label"><span class="calc-icon"><i class="fas fa-equals"></i></span>Total liabilities{% if "liabilities" in mandatory_fields %}<span class="req" style="color:#f87171">*</span>{% endif %}</div></td>
+          <td class="note-td"><input type="text" name="total_liabilities_note" data-key="total_liabilities_note" class="note-input filing-input" placeholder="Note" style="color:#fff;background:transparent;" value="{{ values|get_item:'total_liabilities_note'|default:'' }}"></td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="total_liabilities_group_current" data-key="total_liabilities_group_current" class="calc-input filing-input" placeholder="0" data-calculated="true" readonly value="{{ values|get_item:'total_liabilities_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="total_liabilities_group_prev" data-key="total_liabilities_group_prev" class="calc-input filing-input" placeholder="0" data-calculated="true" readonly value="{{ values|get_item:'total_liabilities_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="total_liabilities_company_current" data-key="total_liabilities_company_current" class="calc-input filing-input" placeholder="0" data-calculated="true" readonly value="{{ values|get_item:'total_liabilities_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="total_liabilities_company_prev" data-key="total_liabilities_company_prev" class="calc-input filing-input" placeholder="0" data-calculated="true" readonly value="{{ values|get_item:'total_liabilities_company_prev'|default:'' }}"></td>
+        </tr>
+
+      </tbody>
+    </table>
+    </div>
+  </div><!-- /liabilities section-card -->
+
+
+  <!-- ══════════════════════════════════════════════
+       EQUITY
+  ═══════════════════════════════════════════════ -->
+  <div class="section-card">
+    <div class="section-header">
+      <span class="section-icon equity">E</span>
+      <h3>Equity</h3>
+    </div>
+
+    <div class="table-scroll">
+    <table class="fin-table">
+      <thead>
+        <tr>
+          <th style="min-width:260px">Line Item</th>
+          <th class="note-col">Note</th>
+          {% if nature == 'consolidated' %}
+          <th class="num-col col-group-header blue">GROUP<br><span class="sub-header">Current</span></th>
+          <th class="num-col col-group-header blue">GROUP<br><span class="sub-header">Prior</span></th>
+          {% endif %}
+          <th class="num-col col-group-header teal">COMPANY<br><span class="sub-header">Current</span></th>
+          <th class="num-col col-group-header teal">COMPANY<br><span class="sub-header">Prior</span></th>
+        </tr>
+      </thead>
+      <tbody>
+
+        <!-- Share capital -->
+        <tr class="data-row">
+          <td><div class="line-item-cell">
+              <span class="line-label">Share capital{% if "share_capital" in mandatory_fields %}<span class="req">*</span>{% endif %}</span>
+              <input type="text" name="share_capital_company_label" data-key="share_capital_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'share_capital_company_label'|default:'' }}">
+            </div></td>
+          <td class="note-td"><input type="text" name="share_capital_note" data-key="share_capital_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'share_capital_note'|default:'' }}">
+          <button type="button"
+          class="btn btn-sm btn-outline-primary footnote-btn"
+          data-key="share_capital_note">
+    📄
+  </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="share_capital_group_current" data-key="share_capital_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'share_capital_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="share_capital_group_prev" data-key="share_capital_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'share_capital_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="share_capital_company_current" data-key="share_capital_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'share_capital_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="share_capital_company_prev" data-key="share_capital_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'share_capital_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Treasury shares -->
+        <tr class="data-row">
+          <td><div class="line-item-cell">
+              <span class="line-label">Treasury shares{% if "treasury_shares" in mandatory_fields %}<span class="req">*</span>{% endif %}</span>
+              <input type="text" name="treasury_shares_company_label" data-key="treasury_shares_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'treasury_shares_company_label'|default:'' }}">
+            </div></td>
+          <td class="note-td"><input type="text" name="treasury_shares_note" data-key="treasury_shares_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'treasury_shares_note'|default:'' }}">
+          <button type="button"
+          class="btn btn-sm btn-outline-primary footnote-btn"
+          data-key="treasury_shares_note">
+    📄
+  </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="treasury_shares_group_current" data-key="treasury_shares_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'treasury_shares_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="treasury_shares_group_prev" data-key="treasury_shares_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'treasury_shares_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="treasury_shares_company_current" data-key="treasury_shares_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'treasury_shares_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="treasury_shares_company_prev" data-key="treasury_shares_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'treasury_shares_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Accumulated profits -->
+        <tr class="data-row">
+          <td><div class="line-item-cell">
+              <span class="line-label">Accumulated profits (losses){% if "accumulated_profits_losses" in mandatory_fields %}<span class="req">*</span>{% endif %}</span>
+              <input type="text" name="accumulated_profits_company_label" data-key="accumulated_profits_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'accumulated_profits_company_label'|default:'' }}">
+            </div></td>
+          <td class="note-td"><input type="text" name="accumulated_profits_note" data-key="accumulated_profits_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'accumulated_profits_note'|default:'' }}">
+          <button type="button"
+          class="btn btn-sm btn-outline-primary footnote-btn"
+          data-key="accumulated_profits_note">
+    📄
+  </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="accumulated_profits_group_current" data-key="accumulated_profits_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'accumulated_profits_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="accumulated_profits_group_prev" data-key="accumulated_profits_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'accumulated_profits_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="accumulated_profits_company_current" data-key="accumulated_profits_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'accumulated_profits_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="accumulated_profits_company_prev" data-key="accumulated_profits_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'accumulated_profits_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Other reserves -->
+        <tr class="data-row">
+          <td><div class="line-item-cell">
+              <span class="line-label">Other reserves attributable to owners of company{% if "other_reserves_attributable_to_owners_of_company_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}</span>
+              <input type="text" name="other_reserves_attributable_to_owners_of_company_company_label" data-key="other_reserves_attributable_to_owners_of_company_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'other_reserves_attributable_to_owners_of_company_company_label'|default:'' }}">
+            </div></td>
+          <td class="note-td"><input type="text" name="other_reserves_attributable_to_owners_of_company_note" data-key="other_reserves_attributable_to_owners_of_company_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'other_reserves_attributable_to_owners_of_company_note'|default:'' }}">
+          <button type="button"
+          class="btn btn-sm btn-outline-primary footnote-btn"
+          data-key="other_reserves_attributable_to_owners_of_company_note">
+    📄
+  </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="other_reserves_attributable_to_owners_of_company_group_current" data-key="other_reserves_attributable_to_owners_of_company_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'other_reserves_attributable_to_owners_of_company_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="other_reserves_attributable_to_owners_of_company_group_prev" data-key="other_reserves_attributable_to_owners_of_company_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'other_reserves_attributable_to_owners_of_company_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="other_reserves_attributable_to_owners_of_company_company_current" data-key="other_reserves_attributable_to_owners_of_company_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'other_reserves_attributable_to_owners_of_company_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="other_reserves_attributable_to_owners_of_company_company_prev" data-key="other_reserves_attributable_to_owners_of_company_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'other_reserves_attributable_to_owners_of_company_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Non-controlling interests -->
+        <tr class="data-row">
+          <td><div class="line-item-cell">
+              <span class="line-label">Non-controlling interests{% if "non_controlling_interests_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}</span>
+              <input type="text" name="non_controlling_interests_company_label" data-key="non_controlling_interests_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'non_controlling_interests_company_label'|default:'' }}">
+            </div></td>
+          <td class="note-td"><input type="text" name="non_controlling_interests_note" data-key="non_controlling_interests_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'non_controlling_interests_note'|default:'' }}">
+          <button type="button"
+          class="btn btn-sm btn-outline-primary footnote-btn"
+          data-key="non_controlling_interests_note">📄
+          </button></td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="non_controlling_interests_group_current" data-key="non_controlling_interests_group_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'non_controlling_interests_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="non_controlling_interests_group_prev" data-key="non_controlling_interests_group_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'non_controlling_interests_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="non_controlling_interests_company_current" data-key="non_controlling_interests_company_current" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'non_controlling_interests_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="non_controlling_interests_company_prev" data-key="non_controlling_interests_company_prev" class="num-input filing-input" placeholder="0" value="{{ values|get_item:'non_controlling_interests_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- TOTAL EQUITY -->
+        <tr class="total-row equity-total-row">
+          <td><div class="total-label"><span class="calc-icon"><i class="fas fa-equals"></i></span>Total equity{% if "equity" in mandatory_fields %}<span class="req">*</span>{% endif %}</div></td>
+          <td class="note-td"><input type="text" name="total_equity_note" data-key="total_equity_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'total_equity_note'|default:'' }}"></td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="total_equity_group_current" data-key="total_equity_group_current" class="calc-input filing-input" placeholder="0" data-calculated="true" readonly value="{{ values|get_item:'total_equity_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="total_equity_group_prev" data-key="total_equity_group_prev" class="calc-input filing-input" placeholder="0" data-calculated="true" readonly value="{{ values|get_item:'total_equity_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="total_equity_company_current" data-key="total_equity_company_current" class="calc-input filing-input" placeholder="0" data-calculated="true" readonly value="{{ values|get_item:'total_equity_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="total_equity_company_prev" data-key="total_equity_company_prev" class="calc-input filing-input" placeholder="0" data-calculated="true" readonly value="{{ values|get_item:'total_equity_company_prev'|default:'' }}"></td>
+        </tr>
+
+      </tbody>
+    </table>
+    </div>
+  </div><!-- /equity section-card -->
+
+  </form>
+
+  <!-- ══════════════════════════════════════════════
+       BALANCE VALIDATION
+  ═══════════════════════════════════════════════ -->
+  <div class="balance-card">
+    <div class="balance-card-header">
+      <i class="fas fa-balance-scale" style="color:#94a3b8;font-size:14px"></i>
+      <h4>Balance Sheet Validation</h4>
+      <span class="formula">Total Assets = Total Liabilities + Total Equity</span>
+    </div>
+    {% if nature == 'consolidated' %}
+    <div class="balance-card-body">
+      <div class="balance-item">
+        <div class="bi-label">Group — Current</div>
+        <div id="balanceCheck_group_current" class="balance-badge">Waiting…</div>
+      </div>
+      <div class="balance-item">
+        <div class="bi-label">Group — Prior</div>
+        <div id="balanceCheck_group_prev" class="balance-badge">Waiting…</div>
+      </div>
+      {% endif %}
+      <div class="balance-item">
+        <div class="bi-label">Company — Current</div>
+        <div id="balanceCheck_company_current" class="balance-badge">Waiting…</div>
+      </div>
+      <div class="balance-item">
+        <div class="bi-label">Company — Prior</div>
+        <div id="balanceCheck_company_prev" class="balance-badge">Waiting…</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /form-panel -->
+
+
+<!-- ══════════════════════════════════════════════
+     ORIGINAL JAVASCRIPT — UNCHANGED
+═══════════════════════════════════════════════ -->
+<script>
+(function() {
+    const FORM_ID = 'balance_sheet_linked';
+
+    const linkedFields = {
+        'trade_and_other_receivables_curr_group_current': 'total_trade_and_other_receivables_curr_and_nc_group_current',
+        'trade_and_other_receivables_curr_group_prev': 'total_trade_and_other_receivables_curr_and_nc_group_prev',
+        'trade_and_other_receivables_curr_company_current': 'total_trade_and_other_receivables_curr_and_nc_company_current',
+        'trade_and_other_receivables_curr_company_prev': 'total_trade_and_other_receivables_curr_and_nc_company_prev'
+    };
+
+    function parseValue(val) {
+        if (!val) return 0;
+        return parseFloat(val.toString().replace(/,/g, '')) || 0;
+    }
+
+    function formatNumber(num) {
+        return new Intl.NumberFormat('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        }).format(num);
+    }
+
+    function getExpectedValue(balanceSheetFieldKey) {
+        const detailFieldKey = linkedFields[balanceSheetFieldKey];
+        if (!detailFieldKey) return null;
+        if (window.calculationEngine && window.calculationEngine.fieldValues[detailFieldKey] !== undefined) {
+            return window.calculationEngine.fieldValues[detailFieldKey];
+        }
+        if (window.TradeReceivablesCalculator) {
+            const column = balanceSheetFieldKey.replace('trade_and_other_receivables_curr_', '');
+            return window.TradeReceivablesCalculator.getCalculatedTotal(column);
+        }
+        const input = document.querySelector(`[data-key="${detailFieldKey}"]`);
+        if (input) return parseValue(input.value);
+        return null;
+    }
+
+    function validateLinkedField(input) {
+        const fieldKey = input.dataset.key;
+        if (!linkedFields[fieldKey]) return;
+        const currentValue = parseValue(input.value);
+        const expectedValue = getExpectedValue(fieldKey);
+        const container = input.closest('.input-with-validation') || input.parentElement;
+        const warningDiv = container.parentElement.querySelector('.mismatch-warning');
+        const validationIcon = container.querySelector('.validation-icon');
+        if (expectedValue === null || expectedValue === undefined) {
+            input.classList.remove('calc-mismatch');
+            if (warningDiv) warningDiv.classList.add('d-none');
+            if (validationIcon) { validationIcon.innerHTML = ''; validationIcon.title = ''; }
+            return true;
+        }
+        const tolerance = 0.01;
+        const isMatch = Math.abs(currentValue - expectedValue) < tolerance;
+        if (isMatch) {
+            input.classList.remove('calc-mismatch');
+            if (warningDiv) warningDiv.classList.add('d-none');
+            if (validationIcon) { validationIcon.innerHTML = '<i class="fas fa-check text-success"></i>'; validationIcon.title = 'Matches detail total'; }
+            return true;
+        } else {
+            input.classList.add('calc-mismatch');
+            if (warningDiv) {
+                warningDiv.classList.remove('d-none');
+                const mismatchText = warningDiv.querySelector('.mismatch-text');
+                if (mismatchText) mismatchText.textContent = `Expected: ${formatNumber(expectedValue)} (from Trade Receivables detail)`;
+            }
+            if (validationIcon) { validationIcon.innerHTML = '<i class="fas fa-exclamation-triangle text-warning"></i>'; validationIcon.title = `Mismatch! Expected: ${formatNumber(expectedValue)}`; }
+            const feedback = container.parentElement.querySelector('.invalid-feedback');
+            if (feedback) feedback.innerText = `Value does not match Trade Receivables total. Expected: ${formatNumber(expectedValue)}`;
+            return false;
+        }
+    }
+
+    function validateAllLinkedFields() {
+        let allValid = true;
+        Object.keys(linkedFields).forEach(fieldKey => {
+            const input = document.querySelector(`[data-key="${fieldKey}"]`);
+            if (input) { const isValid = validateLinkedField(input); if (!isValid) allValid = false; }
+        });
+        return allValid;
+    }
+
+    document.addEventListener('input', function(e) {
+        const input = e.target;
+        if (!input.classList.contains('filing-input')) return;
+        const fieldKey = input.dataset.key;
+        if (!linkedFields[fieldKey]) return;
+        clearTimeout(input._validationTimeout);
+        input._validationTimeout = setTimeout(() => { validateLinkedField(input); }, 300);
+    });
+
+    document.addEventListener('change', function(e) {
+        const input = e.target;
+        if (!input.classList.contains('filing-input')) return;
+        const fieldKey = input.dataset.key;
+        if (!linkedFields[fieldKey]) return;
+        validateLinkedField(input);
+    });
+
+    window.addEventListener('fieldSyncedFromDetail', function(e) {
+        const { targetField, value } = e.detail;
+        const input = document.querySelector(`[data-key="${targetField}"]`);
+        if (input) {
+            input.value = formatNumber(value);
+            input.classList.remove('calc-mismatch');
+            const container = input.closest('.input-with-validation') || input.parentElement;
+            const warningDiv = container.parentElement.querySelector('.mismatch-warning');
+            if (warningDiv) warningDiv.classList.add('d-none');
+            const validationIcon = container.querySelector('.validation-icon');
+            if (validationIcon) { validationIcon.innerHTML = '<i class="fas fa-check text-success"></i>'; validationIcon.title = 'Synced from detail tab'; }
+        }
+    });
+
+    document.addEventListener('shown.bs.tab', function(e) {
+        const tabCode = e.target.dataset?.tab;
+        if (tabCode === '21100000') setTimeout(validateAllLinkedFields, 500);
+    });
+
+    function initialize() { setTimeout(validateAllLinkedFields, 1000); }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initialize);
+    } else {
+        initialize();
+    }
+
+    window.BalanceSheetLinkedFields = {
+        validateAll: validateAllLinkedFields,
+        validateField: validateLinkedField,
+        linkedFields: linkedFields,
+        getExpectedValue: getExpectedValue
+    };
+})();
+</script>
+
+</body>
+</html>

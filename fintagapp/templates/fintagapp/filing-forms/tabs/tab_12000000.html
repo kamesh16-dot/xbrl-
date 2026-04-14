@@ -1,0 +1,69 @@
+{% load dict_extras %}
+
+<div style="padding: 0 4px;">
+
+  <!-- ══ CARD: Statement by Directors ══════════════════════ -->
+  <div class="fi-section-card">
+    <div class="fi-section-header">
+      <div class="fi-section-icon blue"><i class="far fa-user"></i></div>
+      <div class="fi-section-header-text">
+        <h5>Disclosure in Statement by Directors</h5>
+        <p>Directors' declarations required under the Companies Act</p>
+      </div>
+    </div>
+    <div class="fi-section-body">
+
+      <!-- True and Fair View -->
+      <div class="fi-field fi-mb">
+        <label class="fi-label">
+          Whether in directors' opinion financial statements are drawn up so as to exhibit true and fair view
+          {% if "directors_true_fair_view" in mandatory_fields %}<span class="req">*</span>{% endif %}
+        </label>
+        <div class="radio-card-group">
+          <label class="radio-card">
+            <input type="radio" name="directors_true_fair_view"
+                   data-key="directors_true_fair_view"
+                   class="filing-input" value="true"
+                   {% if values|get_item:'directors_true_fair_view' == "true" or not values|get_item:'directors_true_fair_view' %}checked{% endif %}>
+            <i class="fas fa-check-circle" style="color:#38a169;"></i> Yes
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="directors_true_fair_view"
+                   data-key="directors_true_fair_view"
+                   class="filing-input" value="false"
+                   {% if values|get_item:'directors_true_fair_view' == "false" %}checked{% endif %}>
+            <i class="fas fa-times-circle" style="color:#e53e3e;"></i> No
+          </label>
+        </div>
+        <div class="invalid-feedback"></div>
+      </div>
+
+      <!-- Ability to Pay Debts -->
+      <div class="fi-field">
+        <label class="fi-label">
+          Whether there are reasonable grounds to believe that company will be able to pay its debts as and when they fall due at date of statement
+          {% if "directors_ability_pay_debts" in mandatory_fields %}<span class="req">*</span>{% endif %}
+        </label>
+        <div class="radio-card-group">
+          <label class="radio-card">
+            <input type="radio" name="directors_ability_pay_debts"
+                   data-key="directors_ability_pay_debts"
+                   class="filing-input" value="true"
+                   {% if values|get_item:'directors_ability_pay_debts' == "true" or not values|get_item:'directors_ability_pay_debts' %}checked{% endif %}>
+            <i class="fas fa-check-circle" style="color:#38a169;"></i> Yes
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="directors_ability_pay_debts"
+                   data-key="directors_ability_pay_debts"
+                   class="filing-input" value="false"
+                   {% if values|get_item:'directors_ability_pay_debts' == "false" %}checked{% endif %}>
+            <i class="fas fa-times-circle" style="color:#e53e3e;"></i> No
+          </label>
+        </div>
+        <div class="invalid-feedback"></div>
+      </div>
+
+    </div>
+  </div>
+
+</div>

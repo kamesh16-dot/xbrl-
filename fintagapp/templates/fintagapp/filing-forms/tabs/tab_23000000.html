@@ -1,0 +1,684 @@
+{% load dict_extras %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #f5f6f8;
+      --surface: #ffffff;
+      --border: #e2e5ea;
+      --border-light: #eceef2;
+      --text-primary: #1a1d23;
+      --text-secondary: #6b7280;
+      --text-muted: #9ca3af;
+      --blue: #3b6fd4;
+      --blue-light: #eef3fc;
+      --blue-mid: #dbe7f8;
+      --teal: #0ea5a0;
+      --teal-light: #e6f7f7;
+      --green: #16a34a;
+      --green-light: #f0fdf4;
+      --green-mid: #bbf7d0;
+      --amber: #d97706;
+      --amber-light: #fffbeb;
+      --purple: #7c3aed;
+      --purple-light: #f5f3ff;
+      --red: #dc2626;
+      --row-hover: #f8f9fb;
+      --header-bg: #f0f2f6;
+      --section-bg: #f7f8fa;
+      --radius: 10px;
+      --font: 'IBM Plex Sans', sans-serif;
+      --mono: 'IBM Plex Mono', monospace;
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text-primary);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .form-panel {
+      max-width: 1400px;
+      margin: 24px auto;
+      padding: 0 16px 48px;
+    }
+
+    /* ─── Page Header ─── */
+    .page-header {
+      display: flex;
+      align-items: center;
+      padding: 20px 0 16px;
+      border-bottom: 2px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    .page-header h2 {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--text-primary);
+      letter-spacing: -0.3px;
+    }
+
+    .page-header .subtitle {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    /* ─── Section Card ─── */
+    .section-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, .04);
+    }
+
+    /* ─── Accordion Section Header (clickable) ─── */
+    .acc-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 13px 16px;
+      background: var(--section-bg);
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      user-select: none;
+      transition: background .15s;
+      width: 100%;
+      border: none;
+      text-align: left;
+    }
+
+    .acc-header:hover {
+      background: #eef0f4;
+    }
+
+    .section-icon {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .section-icon.operating {
+      background: var(--blue-light);
+      color: var(--blue);
+    }
+
+    .section-icon.investing {
+      background: var(--amber-light);
+      color: var(--amber);
+    }
+
+    .section-icon.financing {
+      background: var(--purple-light);
+      color: var(--purple);
+    }
+
+    .acc-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      flex: 1;
+    }
+
+    .acc-title .req {
+      color: var(--red);
+      margin-left: 3px;
+    }
+
+    .acc-chevron {
+      width: 20px;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      transition: transform .2s;
+      flex-shrink: 0;
+    }
+
+    .acc-header.open .acc-chevron {
+      transform: rotate(180deg);
+    }
+
+    /* ─── Accordion Body ─── */
+    .acc-body {
+      display: none;
+    }
+
+    .acc-body.open {
+      display: block;
+    }
+
+    /* ─── Table ─── */
+    .fin-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .fin-table thead tr {
+      background: var(--header-bg);
+    }
+
+    .fin-table thead th {
+      padding: 9px 12px;
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .fin-table thead th:first-child {
+      text-align: left;
+      padding-left: 16px;
+    }
+
+    .fin-table thead th.note-col {
+      text-align: center;
+      width: 70px;
+    }
+
+    .fin-table thead th.num-col {
+      text-align: right;
+      width: 130px;
+    }
+
+    .col-group-header {
+      text-align: center !important;
+    }
+
+    .col-group-header.blue {
+      color: var(--blue) !important;
+    }
+
+    .col-group-header.teal {
+      color: var(--teal) !important;
+    }
+
+    .sub-header {
+      font-size: 9px !important;
+      font-weight: 400 !important;
+      color: var(--text-muted) !important;
+      letter-spacing: .4px !important;
+    }
+
+    /* ─── Data rows ─── */
+    .fin-table tbody tr.data-row {
+      border-bottom: 1px solid var(--border-light);
+      transition: background .12s;
+    }
+
+    .fin-table tbody tr.data-row:hover {
+      background: var(--row-hover);
+    }
+
+    .fin-table tbody td {
+      padding: 0;
+      vertical-align: middle;
+    }
+
+    /* Line item cell */
+    .line-item-cell {
+      padding: 10px 16px;
+      display: flex;
+      flex-direction: column;
+      min-height: 44px;
+    }
+
+    .line-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      color: var(--text-primary);
+    }
+
+    /* Company label inline input */
+    .label-input {
+      display: block;
+      width: 100%;
+      margin-top: 4px;
+      font-size: 11px;
+      color: var(--text-secondary);
+      background: transparent;
+      border: none;
+      border-bottom: 1px dashed var(--border);
+      padding: 2px 0;
+      outline: none;
+      font-family: var(--font);
+      transition: border-color .15s;
+    }
+
+    .label-input::placeholder {
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .label-input:focus {
+      border-bottom-color: var(--blue);
+    }
+
+    .label-input:hover {
+      border-bottom-color: var(--text-muted);
+    }
+
+    /* Note cell */
+    .fin-table tbody td.note-td {
+      text-align: center;
+      padding: 10px 8px;
+    }
+
+    .note-input {
+      width: 56px !important;
+      text-align: center;
+      font-size: 12px;
+      color: var(--blue);
+      font-weight: 500;
+      padding: 4px 6px !important;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      background: transparent;
+      transition: all .15s;
+      font-family: var(--font);
+    }
+
+    .note-input:hover {
+      background: var(--blue-light);
+      border-color: var(--blue-mid);
+    }
+
+    .note-input:focus {
+      background: #fff;
+      border-color: var(--blue);
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(59, 111, 212, .1);
+    }
+
+    .note-input::placeholder {
+      color: var(--text-muted);
+      font-size: 11px;
+    }
+
+    /* Number cell */
+    .fin-table tbody td.num-td {
+      padding: 6px 8px;
+      text-align: right;
+    }
+
+    .num-input {
+      width: 100%;
+      text-align: right;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: var(--text-primary);
+      padding: 6px 10px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: transparent;
+      transition: all .15s;
+    }
+
+    .num-input:hover {
+      background: var(--row-hover);
+      border-color: var(--border);
+    }
+
+    .num-input:focus {
+      background: #fff;
+      border-color: var(--blue);
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(59, 111, 212, .1);
+    }
+
+    .num-input::placeholder {
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    /* Color tints per activity type */
+    .num-input.operating:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(59, 111, 212, .08);
+    }
+
+    .num-input.investing:focus {
+      border-color: var(--amber);
+      box-shadow: 0 0 0 3px rgba(217, 119, 6, .08);
+    }
+
+    .num-input.financing:focus {
+      border-color: var(--purple);
+      box-shadow: 0 0 0 3px rgba(124, 58, 237, .08);
+    }
+
+    /* ─── Scrollable ─── */
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    @media (max-width: 900px) {
+      .num-col {
+        width: 100px;
+      }
+
+      .num-input {
+        font-size: 11px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="form-panel">
+
+    <div class="page-header">
+      <div>
+        <h2>Statement of Cash Flows</h2>
+        <div class="subtitle">Net Cash Flows by Activity</div>
+      </div>
+    </div>
+
+    <form id="statement-financial-position-form">
+
+      <!-- ══════════════════════════════════════════════
+         OPERATING ACTIVITIES
+    ═══════════════════════════════════════════════ -->
+      <div class="section-card">
+        <button type="button" class="acc-header open" onclick="toggleAcc(this)">
+          <span class="section-icon operating">O</span>
+          <span class="acc-title">
+            Net cash flows generated from (used in) operating activities
+            {% if "net_cash_flows_generated_from_operating_activities" in mandatory_fields %}<span class="req">*</span>{% endif %}
+          </span>
+          <span class="acc-chevron"><i class="fas fa-chevron-down"></i></span>
+        </button>
+
+        <div class="acc-body open">
+          <div class="table-scroll">
+            <table class="fin-table">
+              <thead>
+                <tr>
+                  <th style="min-width:260px">Line Item</th>
+                  <th class="note-col">Note</th>
+                  {% if nature == 'consolidated' %}
+                  <th class="num-col col-group-header blue">GROUP<br><span class="sub-header">Current</span></th>
+                  <th class="num-col col-group-header blue">GROUP<br><span class="sub-header">Prior</span></th>
+                  {% endif %}
+                  <th class="num-col col-group-header teal">COMPANY<br><span class="sub-header">Current</span></th>
+                  <th class="num-col col-group-header teal">COMPANY<br><span class="sub-header">Prior</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="data-row">
+                  <td>
+                    <div class="line-item-cell">
+                      <span class="line-label">Net cash flows generated from (used in) operating activities</span>
+                      {% if "net_cash_flows_generated_from_operating_activities_group_current" in mandatory_fields%}<span class="text-danger">*</span>{% endif %}
+                      <input type="text" name="net_cash_flows_generated_from_operating_activities_company_label"
+                        data-key="net_cash_flows_generated_from_operating_activities_company_label"
+                        class="filing-input label-input" placeholder="Company label"
+                        value="{{ values|get_item:'net_cash_flows_generated_from_operating_activities_company_label'|default:'' }}">
+                    </div>
+                  </td>
+                  <td class="note-td">
+                    <input type="text" name="net_cash_flows_generated_from_operating_activities_note"
+                      data-key="net_cash_flows_generated_from_operating_activities_note" class="note-input filing-input"
+                      placeholder="Note"
+                      value="{{ values|get_item:'net_cash_flows_generated_from_operating_activities_note'|default:'' }}">
+                      <button type="button"
+                  class="btn btn-sm btn-outline-primary footnote-btn"
+                  data-key="net_cash_flows_generated_from_operating_activities_note">
+                📄
+              </button>
+                  </td>
+                  {% if nature == 'consolidated' %}
+                  <td class="num-td">
+                    <input type="text" name="net_cash_flows_generated_from_operating_activities_group_current"
+                      data-key="net_cash_flows_generated_from_operating_activities_group_current"
+                      class="num-input filing-input operating" placeholder="0"
+                      value="{{ values|get_item:'net_cash_flows_generated_from_operating_activities_group_current'|default:'' }}">
+                  </td>
+                  <td class="num-td">
+                    <input type="text" name="net_cash_flows_generated_from_operating_activities_group_prev"
+                      data-key="net_cash_flows_generated_from_operating_activities_group_prev"
+                      class="num-input filing-input operating" placeholder="0"
+                      value="{{ values|get_item:'net_cash_flows_generated_from_operating_activities_group_prev'|default:'' }}">
+                  </td>
+                  {% endif %}
+                  <td class="num-td">
+                    <input type="text" name="net_cash_flows_generated_from_operating_activities_company_current"
+                      data-key="net_cash_flows_generated_from_operating_activities_company_current"
+                      class="num-input filing-input operating" placeholder="0"
+                      value="{{ values|get_item:'net_cash_flows_generated_from_operating_activities_company_current'|default:'' }}">
+                  </td>
+                  <td class="num-td">
+                    <input type="text" name="net_cash_flows_generated_from_operating_activities_company_prev"
+                      data-key="net_cash_flows_generated_from_operating_activities_company_prev"
+                      class="num-input filing-input operating" placeholder="0"
+                      value="{{ values|get_item:'net_cash_flows_generated_from_operating_activities_company_prev'|default:'' }}">
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- ══════════════════════════════════════════════
+         INVESTING ACTIVITIES
+    ═══════════════════════════════════════════════ -->
+      <div class="section-card">
+        <button type="button" class="acc-header" onclick="toggleAcc(this)">
+          <span class="section-icon investing">I</span>
+          <span class="acc-title">
+            Net cash flows from (used in) investing activities
+            {% if "net_cash_flows_from_investing_activities" in mandatory_fields %}<span class="req">*</span>{% endif %}
+          </span>
+          <span class="acc-chevron"><i class="fas fa-chevron-down"></i></span>
+        </button>
+
+        <div class="acc-body">
+          <div class="table-scroll">
+            <table class="fin-table">
+              <thead>
+                <tr>
+                  <th style="min-width:260px">Line Item</th>
+                  <th class="note-col">Note</th>
+                  {% if nature == 'consolidated' %}
+                  <th class="num-col col-group-header blue">GROUP<br><span class="sub-header">Current</span></th>
+                  <th class="num-col col-group-header blue">GROUP<br><span class="sub-header">Prior</span></th>
+                  {% endif %}
+                  <th class="num-col col-group-header teal">COMPANY<br><span class="sub-header">Current</span></th>
+                  <th class="num-col col-group-header teal">COMPANY<br><span class="sub-header">Prior</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="data-row">
+                  <td>
+                    <div class="line-item-cell">
+                      <span class="line-label">Net cash flows from (used in) investing activities</span>
+                      {% if "net_cash_flows_from_investing_activities_group_current" in mandatory_fields %}<span
+                        class="text-danger">*</span>{% endif %}
+                      <input type="text" name="net_cash_flows_from_investing_activities_company_label"
+                        data-key="net_cash_flows_from_investing_activities_company_label"
+                        class="filing-input label-input" placeholder="Company label"
+                        value="{{ values|get_item:'net_cash_flows_from_investing_activities_company_label'|default:'' }}">
+                    </div>
+                  </td>
+                  <td class="note-td">
+                    <input type="text" name="net_cash_flows_from_investing_activities_note"
+                      data-key="net_cash_flows_from_investing_activities_note" class="note-input filing-input"
+                      placeholder="Note"
+                      value="{{ values|get_item:'net_cash_flows_from_investing_activities_note'|default:'' }}">
+                    <button type="button"
+                  class="btn btn-sm btn-outline-primary footnote-btn"
+                  data-key="net_cash_flows_from_investing_activities_note">
+                📄
+              </button>
+                  </td>
+                  {% if nature == 'consolidated' %}
+                  <td class="num-td">
+                    <input type="text" name="net_cash_flows_from_investing_activities_group_current"
+                      data-key="net_cash_flows_from_investing_activities_group_current"
+                      class="num-input filing-input investing" placeholder="0"
+                      value="{{ values|get_item:'net_cash_flows_from_investing_activities_group_current'|default:'' }}">
+                  </td>
+                  <td class="num-td">
+                    <input type="text" name="net_cash_flows_from_investing_activities_group_prev"
+                      data-key="net_cash_flows_from_investing_activities_group_prev"
+                      class="num-input filing-input investing" placeholder="0"
+                      value="{{ values|get_item:'net_cash_flows_from_investing_activities_group_prev'|default:'' }}">
+                  </td>
+                  {% endif %}
+                  <td class="num-td">
+                    <input type="text" name="net_cash_flows_from_investing_activities_company_current"
+                      data-key="net_cash_flows_from_investing_activities_company_current"
+                      class="num-input filing-input investing" placeholder="0"
+                      value="{{ values|get_item:'net_cash_flows_from_investing_activities_company_current'|default:'' }}">
+                  </td>
+                  <td class="num-td">
+                    <input type="text" name="net_cash_flows_from_investing_activities_company_prev"
+                      data-key="net_cash_flows_from_investing_activities_company_prev"
+                      class="num-input filing-input investing" placeholder="0"
+                      value="{{ values|get_item:'net_cash_flows_from_investing_activities_company_prev'|default:'' }}">
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- ══════════════════════════════════════════════
+         FINANCING ACTIVITIES
+    ═══════════════════════════════════════════════ -->
+      <div class="section-card">
+        <button type="button" class="acc-header" onclick="toggleAcc(this)">
+          <span class="section-icon financing">F</span>
+          <span class="acc-title">
+            Net cash flows from (used in) financing activities
+            {% if "net_cash_flows_from_financing_activities" in mandatory_fields %}<span class="req">*</span>{% endif %}
+          </span>
+          <span class="acc-chevron"><i class="fas fa-chevron-down"></i></span>
+        </button>
+
+        <div class="acc-body">
+          <div class="table-scroll">
+            <table class="fin-table">
+              <thead>
+                <tr>
+                  <th style="min-width:260px">Line Item</th>
+                  <th class="note-col">Note</th>
+                  {% if nature == 'consolidated' %}
+                  <th class="num-col col-group-header blue">GROUP<br><span class="sub-header">Current</span></th>
+                  <th class="num-col col-group-header blue">GROUP<br><span class="sub-header">Prior</span></th>
+                  {% endif %}
+                  <th class="num-col col-group-header teal">COMPANY<br><span class="sub-header">Current</span></th>
+                  <th class="num-col col-group-header teal">COMPANY<br><span class="sub-header">Prior</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="data-row">
+                  <td>
+                    <div class="line-item-cell">
+                      <span class="line-label">Net cash flows from (used in) financing activities</span>
+                      {% if "net_cash_flows_from_financing_activities_group_current" in mandatory_fields %}<span
+                        class="text-danger">*</span>{% endif %}
+                      <input type="text" name="net_cash_flows_from_financing_activities_company_label"
+                        data-key="net_cash_flows_from_financing_activities_company_label"
+                        class="filing-input label-input" placeholder="Company label"
+                        value="{{ values|get_item:'net_cash_flows_from_financing_activities_company_label'|default:'' }}">
+                    </div>
+                  </td>
+                  <td class="note-td">
+                    <input type="text" name="net_cash_flows_from_financing_activities_note"
+                      data-key="net_cash_flows_from_financing_activities_note" class="note-input filing-input"
+                      placeholder="Note"
+                      value="{{ values|get_item:'net_cash_flows_from_financing_activities_note'|default:'' }}">
+                      <button type="button"
+                  class="btn btn-sm btn-outline-primary footnote-btn"
+                  data-key="net_cash_flows_from_financing_activities_note">
+                📄
+              </button>
+                  </td>
+                  {% if nature == 'consolidated' %}
+                  <td class="num-td">
+                    <input type="text" name="net_cash_flows_from_financing_activities_group_current"
+                      data-key="net_cash_flows_from_financing_activities_group_current"
+                      class="num-input filing-input financing" placeholder="0"
+                      value="{{ values|get_item:'net_cash_flows_from_financing_activities_group_current'|default:'' }}">
+                  </td>
+                  <td class="num-td">
+                    <input type="text" name="net_cash_flows_from_financing_activities_group_prev"
+                      data-key="net_cash_flows_from_financing_activities_group_prev"
+                      class="num-input filing-input financing" placeholder="0"
+                      value="{{ values|get_item:'net_cash_flows_from_financing_activities_group_prev'|default:'' }}">
+                  </td>
+                  {% endif %}
+                  <td class="num-td">
+                    <input type="text" name="net_cash_flows_from_financing_activities_company_current"
+                      data-key="net_cash_flows_from_financing_activities_company_current"
+                      class="num-input filing-input financing" placeholder="0"
+                      value="{{ values|get_item:'net_cash_flows_from_financing_activities_company_current'|default:'' }}">
+                  </td>
+                  <td class="num-td">
+                    <input type="text" name="net_cash_flows_from_financing_activities_company_prev"
+                      data-key="net_cash_flows_from_financing_activities_company_prev"
+                      class="num-input filing-input financing" placeholder="0"
+                      value="{{ values|get_item:'net_cash_flows_from_financing_activities_company_prev'|default:'' }}">
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </form>
+  </div>
+
+  <script>
+    function toggleAcc(btn) {
+      const body = btn.nextElementSibling;
+      const isOpen = btn.classList.contains('open');
+      btn.classList.toggle('open', !isOpen);
+      body.classList.toggle('open', !isOpen);
+    }
+  </script>
+
+</body>
+
+</html>

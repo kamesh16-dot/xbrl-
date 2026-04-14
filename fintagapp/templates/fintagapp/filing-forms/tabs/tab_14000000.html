@@ -1,0 +1,196 @@
+{% load dict_extras %}
+
+<div style="padding: 0 4px;">
+
+  <!-- ══ CARD 1: Company & Group Information ══════════════════════════════ -->
+  <div class="fi-section-card">
+    <div class="fi-section-header">
+      <div class="fi-section-icon blue"><i class="fas fa-info"></i></div>
+      <div class="fi-section-header-text">
+        <h5>Disclosure of Additional Information</h5>
+        <p>Company & Group Information</p>
+      </div>
+    </div>
+    <div class="fi-section-body">
+
+      <!-- No of employees company + Group employees -->
+      <div class="fi-grid-2 fi-mb">
+        <div class="fi-field">
+          <label class="fi-label">
+            No. of employees of the Company
+            {% if "no_of_employees_of_the_company" in mandatory_fields %}<span class="req">*</span>{% endif %}
+          </label>
+          <input type="number"
+                 name="no_of_employees_of_the_company"
+                 data-key="no_of_employees_of_the_company"
+                 class="fi-input filing-input form-control"
+                 value="{{ values|get_item:'no_of_employees_of_the_company'|default:'' }}"
+                 placeholder="e.g. 50">
+          <div class="invalid-feedback"></div>
+        </div>
+
+        <div class="fi-field">
+          <label class="fi-label">
+            No. of employees of the Group
+            {% if "no_of_employees_of_the_group" in mandatory_fields %}<span class="req">*</span>{% endif %}
+          </label>
+          <select name="no_of_employees_of_the_group"
+                  data-key="no_of_employees_of_the_group"
+                  class="fi-select filing-input form-control">
+            <option value="">-- Select --</option>
+            <option value="Less than 50" {% if values|get_item:"no_of_employees_of_the_group" == "Less than 50" %}selected{% endif %}>Less than 50</option>
+            <option value="51 to 100" {% if values|get_item:"no_of_employees_of_the_group" == "51 to 100" %}selected{% endif %}>51 to 100</option>
+            <option value="101 to 150" {% if values|get_item:"no_of_employees_of_the_group" == "101 to 150" %}selected{% endif %}>101 to 150</option>
+            <option value="151 to 200" {% if values|get_item:"no_of_employees_of_the_group" == "151 to 200" %}selected{% endif %}>151 to 200</option>
+            <option value="More than 200" {% if values|get_item:"no_of_employees_of_the_group" == "More than 200" %}selected{% endif %}>More than 200</option>
+            <option value="Not applicable" {% if values|get_item:"no_of_employees_of_the_group" == "Not applicable" %}selected{% endif %}>Not applicable</option>
+          </select>
+          <div class="invalid-feedback"></div>
+        </div>
+      </div>
+
+      <!-- Whether the company is a subsidiary -->
+      <div class="fi-field fi-mb">
+        <label class="fi-label">
+          Whether the company is a subsidiary?
+          {% if "whether_the_company_is_a_subsidiary" in mandatory_fields %}<span class="req">*</span>{% endif %}
+        </label>
+        <div class="radio-card-group">
+          <label class="radio-card">
+            <input type="radio" name="whether_the_company_is_a_subsidiary"
+                   data-key="whether_the_company_is_a_subsidiary"
+                   class="filing-input" value="Yes"
+                   {% if values|get_item:"whether_the_company_is_a_subsidiary" == "Yes" %}checked{% endif %}>
+            <i class="fas fa-check-circle" style="color:#38a169;"></i> Yes
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="whether_the_company_is_a_subsidiary"
+                   data-key="whether_the_company_is_a_subsidiary"
+                   class="filing-input" value="No"
+                   {% if values|get_item:"whether_the_company_is_a_subsidiary" == "No" %}checked{% endif %}>
+            <i class="fas fa-times-circle" style="color:#718096;"></i> No
+          </label>
+        </div>
+        <div class="invalid-feedback"></div>
+      </div>
+
+      <!-- UEN of Singapore parent company -->
+      <div class="fi-field fi-mb">
+        <label class="fi-label">
+          UEN of Singapore parent company
+          {% if "uen_of_singapore_parent_company_preparing_consolidated_financial_statements" in mandatory_fields %}<span class="req">*</span>{% endif %}
+        </label>
+        <input type="number"
+               name="uen_of_singapore_parent_company_preparing_consolidated_financial_statements"
+               data-key="uen_of_singapore_parent_company_preparing_consolidated_financial_statements"
+               class="fi-input filing-input form-control"
+               value="{{ values|get_item:'uen_of_singapore_parent_company_preparing_consolidated_financial_statements'|default:'' }}"
+               placeholder="Enter UEN"
+               style="max-width:360px;">
+        <div class="invalid-feedback"></div>
+      </div>
+
+      <!-- Does parent file consolidated FS with ACRA -->
+      <div class="fi-field fi-mb">
+        <label class="fi-label">
+          Does parent file consolidated FS with ACRA?
+          {% if "does_the_singapore_parent_company_file_this_set_of_consolidated_financial_statements" in mandatory_fields %}<span class="req">*</span>{% endif %}
+        </label>
+        <div class="radio-card-group">
+          <label class="radio-card">
+            <input type="radio" name="does_the_singapore_parent_company_file_this_set_of_consolidated_financial_statements"
+                   data-key="does_the_singapore_parent_company_file_this_set_of_consolidated_financial_statements"
+                   class="filing-input" value="Yes"
+                   {% if values|get_item:"does_the_singapore_parent_company_file_this_set_of_consolidated_financial_statements" == "Yes" %}checked{% endif %}>
+            <i class="fas fa-check-circle" style="color:#38a169;"></i> Yes
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="does_the_singapore_parent_company_file_this_set_of_consolidated_financial_statements"
+                   data-key="does_the_singapore_parent_company_file_this_set_of_consolidated_financial_statements"
+                   class="filing-input" value="No"
+                   {% if values|get_item:"does_the_singapore_parent_company_file_this_set_of_consolidated_financial_statements" == "No" %}checked{% endif %}>
+            <i class="fas fa-times-circle" style="color:#718096;"></i> No
+          </label>
+        </div>
+        <div class="invalid-feedback"></div>
+      </div>
+
+      <!-- Singapore-incorporated parent company -->
+      <div class="fi-field fi-mb">
+        <label class="fi-label">
+          Singapore-incorporated parent company?
+          {% if "do_you_have_any_Singapore-incorporated_parent_company" in mandatory_fields %}<span class="req">*</span>{% endif %}
+        </label>
+        <div class="radio-card-group">
+          <label class="radio-card">
+            <input type="radio" name="do_you_have_any_Singapore-incorporated_parent_company"
+                   data-key="do_you_have_any_Singapore-incorporated_parent_company"
+                   class="filing-input" value="Yes"
+                   {% if values|get_item:"do_you_have_any_Singapore-incorporated_parent_company" == "Yes" %}checked{% endif %}>
+            <i class="fas fa-check-circle" style="color:#38a169;"></i> Yes
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="do_you_have_any_Singapore-incorporated_parent_company"
+                   data-key="do_you_have_any_Singapore-incorporated_parent_company"
+                   class="filing-input" value="No"
+                   {% if values|get_item:"do_you_have_any_Singapore-incorporated_parent_company" == "No" %}checked{% endif %}>
+            <i class="fas fa-times-circle" style="color:#718096;"></i> No
+          </label>
+        </div>
+        <div class="invalid-feedback"></div>
+      </div>
+
+      <!-- Has subsidiary / associate / JV -->
+      <div class="fi-field fi-mb">
+        <label class="fi-label">
+          Has subsidiary / associate / JV?
+          {% if "whether_the_company_has_any_subsidiary_associate_joint_venture" in mandatory_fields %}<span class="req">*</span>{% endif %}
+        </label>
+        <div class="radio-card-group">
+          <label class="radio-card">
+            <input type="radio" name="whether_the_company_has_any_subsidiary_associate_joint_venture"
+                   data-key="whether_the_company_has_any_subsidiary_associate_joint_venture"
+                   class="filing-input" value="Yes"
+                   {% if values|get_item:"whether_the_company_has_any_subsidiary_associate_joint_venture" == "Yes" %}checked{% endif %}>
+            <i class="fas fa-check-circle" style="color:#38a169;"></i> Yes
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="whether_the_company_has_any_subsidiary_associate_joint_venture"
+                   data-key="whether_the_company_has_any_subsidiary_associate_joint_venture"
+                   class="filing-input" value="No"
+                   {% if values|get_item:"whether_the_company_has_any_subsidiary_associate_joint_venture" == "No" %}checked{% endif %}>
+            <i class="fas fa-times-circle" style="color:#718096;"></i> No
+          </label>
+        </div>
+        <div class="invalid-feedback"></div>
+      </div>
+
+      <!-- Foreign parent company publishing FS -->
+      <div class="fi-field">
+        <label class="fi-label">
+          Foreign parent company publishing FS?
+          {% if "if_you_have_a_foreign-incorporated_parent_company" in mandatory_fields %}<span class="req">*</span>{% endif %}
+        </label>
+        <div class="radio-card-group">
+          <label class="radio-card">
+            <input type="radio" name="if_you_have_a_foreign-incorporated_parent_company"
+                   data-key="if_you_have_a_foreign-incorporated_parent_company"
+                   class="filing-input" value="Yes"
+                   {% if values|get_item:"if_you_have_a_foreign-incorporated_parent_company" == "Yes" %}checked{% endif %}>
+            <i class="fas fa-check-circle" style="color:#38a169;"></i> Yes
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="if_you_have_a_foreign-incorporated_parent_company"
+                   data-key="if_you_have_a_foreign-incorporated_parent_company"
+                   class="filing-input" value="No"
+                   {% if values|get_item:"if_you_have_a_foreign-incorporated_parent_company" == "No" %}checked{% endif %}>
+            <i class="fas fa-times-circle" style="color:#718096;"></i> No
+          </label>
+        </div>
+        <div class="invalid-feedback"></div>
+      </div>
+
+    </div>
+  </div>
+
+</div>

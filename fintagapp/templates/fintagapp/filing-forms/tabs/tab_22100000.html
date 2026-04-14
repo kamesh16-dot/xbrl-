@@ -1,0 +1,690 @@
+{% load dict_extras %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --border: #e2e5ea;
+    --border-light: #eceef2;
+    --text-primary: #1a1d23;
+    --text-secondary: #6b7280;
+    --text-muted: #9ca3af;
+    --blue: #3b6fd4;
+    --blue-light: #eef3fc;
+    --blue-mid: #dbe7f8;
+    --teal: #0ea5a0;
+    --green: #16a34a;
+    --green-light: #f0fdf4;
+    --green-mid: #bbf7d0;
+    --red: #dc2626;
+    --row-hover: #f8f9fb;
+    --header-bg: #f0f2f6;
+    --section-bg: #f7f8fa;
+    --radius: 10px;
+    --font: 'IBM Plex Sans', sans-serif;
+    --mono: 'IBM Plex Mono', monospace;
+  }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text-primary);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .form-panel {
+    max-width: 1100px;
+    margin: 24px auto;
+    padding: 0 16px 48px;
+  }
+
+  /* ─── Page Header ─── */
+  .page-header {
+    padding: 20px 0 16px;
+    border-bottom: 2px solid var(--border);
+    margin-bottom: 24px;
+  }
+  .page-header h2 {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text-primary);
+    letter-spacing: -0.3px;
+  }
+  .page-header .subtitle {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+
+  /* ─── Section Card ─── */
+  .section-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.04);
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    background: var(--section-bg);
+    border-bottom: 1px solid var(--border);
+  }
+  .section-icon {
+    width: 26px; height: 26px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+    background: var(--blue-light);
+    color: var(--blue);
+  }
+  .section-header h3 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  /* ─── Table ─── */
+  .fin-table { width: 100%; border-collapse: collapse; }
+  .fin-table thead tr { background: var(--header-bg); }
+  .fin-table thead th {
+    padding: 9px 12px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .fin-table thead th:first-child { text-align: left; padding-left: 16px; }
+  .fin-table thead th.note-col    { text-align: center; width: 90px; }
+  .fin-table thead th.val-col     { text-align: right; width: 180px; }
+  .col-curr { color: var(--blue) !important; }
+  .col-prev { color: var(--teal) !important; }
+  .col-sub  { font-size: 9px !important; font-weight: 400 !important; color: var(--text-muted) !important; letter-spacing: .4px !important; }
+
+  /* ─── Sub-section divider ─── */
+  .fin-table tbody tr.sub-row td {
+    padding: 8px 16px 4px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+    background: var(--section-bg);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border-light);
+  }
+
+  /* ─── Data rows ─── */
+  .fin-table tbody tr.data-row {
+    border-bottom: 1px solid var(--border-light);
+    transition: background .12s;
+  }
+  .fin-table tbody tr.data-row:hover { background: var(--row-hover); }
+  .fin-table tbody td { padding: 0; vertical-align: middle; }
+
+  /* Line item cell */
+  .line-item-cell {
+    padding: 10px 16px;
+    display: flex;
+    flex-direction: column;
+    min-height: 44px;
+  }
+  .line-label { font-size: 12.5px; color: var(--text-primary); }
+
+  /* Company label inline */
+  .label-input {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+    font-size: 11px;
+    color: var(--text-secondary);
+    background: transparent;
+    border: none;
+    border-bottom: 1px dashed var(--border);
+    padding: 2px 0;
+    outline: none;
+    font-family: var(--font);
+    transition: border-color .15s;
+  }
+  .label-input::placeholder { color: var(--text-muted); font-style: italic; }
+  .label-input:focus { border-bottom-color: var(--blue); }
+  .label-input:hover { border-bottom-color: var(--text-muted); }
+
+  /* Note cell */
+  .fin-table tbody td.note-td { text-align: center; padding: 10px 8px; }
+  .note-input {
+    width: 70px !important;
+    text-align: center;
+    font-size: 12px;
+    color: var(--blue);
+    font-weight: 500;
+    padding: 4px 6px !important;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    background: transparent;
+    transition: all .15s;
+    font-family: var(--font);
+  }
+  .note-input:hover { background: var(--blue-light); border-color: var(--blue-mid); }
+  .note-input:focus { background: #fff; border-color: var(--blue); outline: none; box-shadow: 0 0 0 3px rgba(59,111,212,.1); }
+  .note-input::placeholder { color: var(--text-muted); font-size: 11px; }
+
+  /* Value cells */
+  .fin-table tbody td.val-td { padding: 6px 8px; text-align: right; }
+  .num-input {
+    width: 100%;
+    text-align: right;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--text-primary);
+    padding: 6px 10px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    transition: all .15s;
+  }
+  .num-input:hover { background: var(--row-hover); border-color: var(--border); }
+  .num-input:focus { background: #fff; border-color: var(--blue); outline: none; box-shadow: 0 0 0 3px rgba(59,111,212,.1); }
+  .num-input::placeholder { color: var(--text-muted); }
+
+  /* ─── Calculated rows ─── */
+  .fin-table tbody tr.calc-net-row    { background: var(--blue-light);  border-top: 2px solid var(--blue-mid);  border-bottom: 2px solid var(--blue-mid); }
+  .fin-table tbody tr.calc-rev-row    { background: #eef3fc;             border-top: 2px solid var(--blue-mid);  border-bottom: 2px solid var(--blue-mid); }
+  .fin-table tbody tr.calc-profit-row { background: var(--green-light);  border-top: 2px solid var(--green-mid); border-bottom: 2px solid var(--green-mid); }
+
+  .total-label {
+    padding: 11px 16px;
+    font-size: 12.5px;
+    font-weight: 600;
+    display: flex;
+    flex-direction: column;
+    min-height: 44px;
+  }
+  .total-label-row { display: flex; align-items: center; gap: 8px; }
+  .formula-hint {
+    font-size: 10.5px;
+    font-weight: 400;
+    color: var(--text-muted);
+    margin-top: 3px;
+  }
+
+  .calc-icon {
+    width: 20px; height: 20px;
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px;
+    flex-shrink: 0;
+  }
+
+  .calc-net-row    .total-label { color: var(--blue); }
+  .calc-net-row    .calc-icon   { background: var(--blue-mid);  color: var(--blue); }
+  .calc-rev-row    .total-label { color: var(--blue); }
+  .calc-rev-row    .calc-icon   { background: var(--blue-mid);  color: var(--blue); }
+  .calc-profit-row .total-label { color: var(--green); }
+  .calc-profit-row .calc-icon   { background: var(--green-mid); color: var(--green); }
+
+  .calc-input {
+    width: 100%;
+    text-align: right;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 11px 10px;
+    border: none;
+    background: transparent;
+    cursor: not-allowed;
+    color: inherit;
+  }
+  .calc-net-row    .calc-input { color: var(--blue); }
+  .calc-rev-row    .calc-input { color: var(--blue); }
+  .calc-profit-row .calc-input { color: var(--green); }
+  .calc-input:focus { outline: none; }
+
+  /* ─── Scrollable ─── */
+  .table-scroll { overflow-x: auto; }
+
+  /* ─── Calculated animation ─── */
+  .calculated-updated { animation: highlightUpdate 1s ease-out; }
+  @keyframes highlightUpdate {
+    0%   { background-color: #bfdbfe !important; }
+    100% { background-color: transparent !important; }
+  }
+
+  @media (max-width: 768px) {
+    .val-col { width: 120px; }
+    .num-input, .calc-input { font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="form-panel">
+
+  <div class="page-header">
+    <div>
+      <h2>Income Statement</h2>
+      <div class="subtitle">Insurance income statement highlights</div>
+    </div>
+  </div>
+
+  <form id="insurance-income-statement-form">
+
+  <div class="section-card">
+    <div class="section-header">
+      <span class="section-icon">I</span>
+      <h3>Income Statement</h3>
+    </div>
+
+    <div class="table-scroll">
+    <table class="fin-table">
+      <thead>
+        <tr>
+          <th style="min-width:260px">Line Item</th>
+          <th class="note-col">Note</th>
+          <th class="val-col col-curr">Current Year<br><span class="col-sub">Value</span></th>
+          <th class="val-col col-prev">Previous Year<br><span class="col-sub">Value</span></th>
+        </tr>
+      </thead>
+      <tbody>
+
+        <!-- Sub-section: Premium Income -->
+        <tr class="sub-row"><td colspan="4">Premium Income</td></tr>
+
+        <!-- Insurance premium income, gross -->
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Insurance premium income, gross</span>
+              <input type="text"
+                     name="insurance_revenue_company_label"
+                     data-key="insurance_revenue_company_label"
+                     class="filing-input label-input"
+                     placeholder="Company label"
+                     value="{{ values|get_item:'insurance_revenue_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="note-td">
+            <input type="text"
+                   name="insurance_revenue_note"
+                   data-key="insurance_revenue_note"
+                   class="note-input filing-input"
+                   placeholder="Note"
+                   value="{{ values|get_item:'insurance_revenue_note'|default:'' }}">
+          </td>
+          <td class="val-td">
+            <input type="text"
+                   name="insurance_revenue_current"
+                   data-key="insurance_revenue_current"
+                   class="num-input filing-input"
+                   value="{{ values|get_item:'insurance_revenue_current'|default:'0' }}">
+          </td>
+          <td class="val-td">
+            <input type="text"
+                   name="insurance_revenue_prev"
+                   data-key="insurance_revenue_prev"
+                   class="num-input filing-input"
+                   value="{{ values|get_item:'insurance_revenue_prev'|default:'0' }}">
+          </td>
+        </tr>
+
+        <!-- Reinsurers' share -->
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Reinsurers' share of gross written premium</span>
+              <input type="text"
+                     name="reinsurers_share_company_label"
+                     data-key="reinsurers_share_company_label"
+                     class="filing-input label-input"
+                     placeholder="Company label"
+                     value="{{ values|get_item:'reinsurers_share_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="note-td">
+            <input type="text"
+                   name="reinsurers_share_note"
+                   data-key="reinsurers_share_note"
+                   class="note-input filing-input"
+                   placeholder="Note"
+                   value="{{ values|get_item:'reinsurers_share_note'|default:'0' }}">
+          </td>
+          <td class="val-td">
+            <input type="text"
+                   name="reinsurers_share_current"
+                   data-key="reinsurers_share_current"
+                   class="num-input filing-input"
+                   value="{{ values|get_item:'reinsurers_share_current'|default:'0' }}">
+          </td>
+          <td class="val-td">
+            <input type="text"
+                   name="reinsurers_share_prev"
+                   data-key="reinsurers_share_prev"
+                   class="num-input filing-input"
+                   value="{{ values|get_item:'reinsurers_share_prev'|default:'0' }}">
+          </td>
+        </tr>
+
+        <!-- Insurance premium income, net — CALCULATED -->
+        <tr class="calc-net-row">
+          <td>
+            <div class="total-label">
+              <div class="total-label-row">
+                <span class="calc-icon"><i class="fas fa-equals"></i></span>
+                Insurance premium income, net
+              </div>
+              <input type="text"
+                     name="insurance_net_company_label"
+                     data-key="insurance_net_company_label"
+                     class="filing-input label-input"
+                     placeholder="Company label"
+                     value="{{ values|get_item:'insurance_net_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="note-td">
+            <input type="text"
+                   name="insurance_net_note"
+                   data-key="insurance_net_note"
+                   class="note-input filing-input"
+                   placeholder="Note"
+                   value="{{ values|get_item:'insurance_net_note'|default:'0' }}">
+          </td>
+          <td class="val-td">
+            <input type="text"
+                   name="insurance_net_current"
+                   data-key="insurance_net_current"
+                   class="calc-input filing-input calculated-field"
+                   readonly
+                   value="{{ values|get_item:'insurance_net_current'|default:'0' }}">
+          </td>
+          <td class="val-td">
+            <input type="text"
+                   name="insurance_net_prev"
+                   data-key="insurance_net_prev"
+                   class="calc-input filing-input calculated-field"
+                   readonly
+                   value="{{ values|get_item:'insurance_net_prev'|default:'0' }}">
+          </td>
+        </tr>
+
+        <!-- Sub-section: Revenue -->
+        <tr class="sub-row"><td colspan="4">Revenue</td></tr>
+
+        <!-- Insurance underwriting profit -->
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Insurance underwriting profit</span>
+              <input type="text"
+                     name="underwriting_profit_company_label"
+                     data-key="underwriting_profit_company_label"
+                     class="filing-input label-input"
+                     placeholder="Company label"
+                     value="{{ values|get_item:'underwriting_profit_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="note-td">
+            <input type="text"
+                   name="underwriting_profit_note"
+                   data-key="underwriting_profit_note"
+                   class="note-input filing-input"
+                   placeholder="Note"
+                   value="{{ values|get_item:'underwriting_profit_note'|default:'0' }}">
+          </td>
+          <td class="val-td">
+            <input type="text"
+                   name="underwriting_profit_current"
+                   data-key="underwriting_profit_current"
+                   class="num-input filing-input"
+                   value="{{ values|get_item:'underwriting_profit_current'|default:'0' }}">
+          </td>
+          <td class="val-td">
+            <input type="text"
+                   name="underwriting_profit_prev"
+                   data-key="underwriting_profit_prev"
+                   class="num-input filing-input"
+                   value="{{ values|get_item:'underwriting_profit_prev'|default:'0' }}">
+          </td>
+        </tr>
+
+        <!-- Other revenue, gross -->
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Other revenue, gross</span>
+              <input type="text"
+                     name="other_revenue_company_label"
+                     data-key="other_revenue_company_label"
+                     class="filing-input label-input"
+                     placeholder="Company label"
+                     value="{{ values|get_item:'other_revenue_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="note-td">
+            <input type="text"
+                   name="other_revenue_note"
+                   data-key="other_revenue_note"
+                   class="note-input filing-input"
+                   placeholder="Note"
+                   value="{{ values|get_item:'other_revenue_note'|default:'0' }}">
+          </td>
+          <td class="val-td">
+            <input type="text"
+                   name="other_revenue_current"
+                   data-key="other_revenue_current"
+                   class="num-input filing-input"
+                   value="{{ values|get_item:'other_revenue_current'|default:'0' }}">
+          </td>
+          <td class="val-td">
+            <input type="text"
+                   name="other_revenue_prev"
+                   data-key="other_revenue_prev"
+                   class="num-input filing-input"
+                   value="{{ values|get_item:'other_revenue_prev'|default:'0' }}">
+          </td>
+        </tr>
+
+        <!-- Total revenue — CALCULATED -->
+        <tr class="calc-rev-row">
+          <td>
+            <div class="total-label">
+              <div class="total-label-row">
+                <span class="calc-icon"><i class="fas fa-plus"></i></span>
+                Total revenue
+              </div>
+              <input type="text"
+                     name="total_revenue_company_label"
+                     data-key="total_revenue_company_label"
+                     class="filing-input label-input"
+                     placeholder="Company label"
+                     value="{{ values|get_item:'total_revenue_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="note-td"></td>
+          <td class="val-td">
+            <input type="text"
+                   name="total_revenue_current"
+                   data-key="total_revenue_current"
+                   class="calc-input filing-input calculated-field"
+                   readonly
+                   value="{{ values|get_item:'total_revenue_current'|default:'0' }}">
+          </td>
+          <td class="val-td">
+            <input type="text"
+                   name="total_revenue_prev"
+                   data-key="total_revenue_prev"
+                   class="calc-input filing-input calculated-field"
+                   readonly
+                   value="{{ values|get_item:'total_revenue_prev'|default:'0' }}">
+          </td>
+        </tr>
+
+        <!-- Sub-section: Taxation -->
+        <tr class="sub-row"><td colspan="4">Taxation &amp; Profit</td></tr>
+
+        <!-- Profit before tax -->
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Profit (loss) before taxation from continuing operations</span>
+              <input type="text"
+                     name="profit_before_tax_company_label"
+                     data-key="profit_before_tax_company_label"
+                     class="filing-input label-input"
+                     placeholder="Company label"
+                     value="{{ values|get_item:'profit_before_tax_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="note-td">
+            <input type="text"
+                   name="profit_before_tax_note"
+                   data-key="profit_before_tax_note"
+                   class="note-input filing-input"
+                   placeholder="Note"
+                   value="{{ values|get_item:'profit_before_tax_note'|default:'0' }}">
+          </td>
+          <td class="val-td">
+            <input type="text"
+                   name="profit_before_tax_current"
+                   data-key="profit_before_tax_current"
+                   class="num-input filing-input"
+                   value="{{ values|get_item:'profit_before_tax_current'|default:'0' }}">
+          </td>
+          <td class="val-td">
+            <input type="text"
+                   name="profit_before_tax_prev"
+                   data-key="profit_before_tax_prev"
+                   class="num-input filing-input"
+                   value="{{ values|get_item:'profit_before_tax_prev'|default:'0' }}">
+          </td>
+        </tr>
+
+        <!-- Income tax -->
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Income tax (expense) benefit from continuing operations</span>
+              <input type="text"
+                     name="income_tax_company_label"
+                     data-key="income_tax_company_label"
+                     class="filing-input label-input"
+                     placeholder="Company label"
+                     value="{{ values|get_item:'income_tax_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="note-td">
+            <input type="text"
+                   name="income_tax_note"
+                   data-key="income_tax_note"
+                   class="note-input filing-input"
+                   placeholder="Note"
+                   value="{{ values|get_item:'income_tax_note'|default:'0' }}">
+          </td>
+          <td class="val-td">
+            <input type="text"
+                   name="income_tax_current"
+                   data-key="income_tax_current"
+                   class="num-input filing-input"
+                   value="{{ values|get_item:'income_tax_current'|default:'0' }}">
+          </td>
+          <td class="val-td">
+            <input type="text"
+                   name="income_tax_prev"
+                   data-key="income_tax_prev"
+                   class="num-input filing-input"
+                   value="{{ values|get_item:'income_tax_prev'|default:'0' }}">
+          </td>
+        </tr>
+
+        <!-- Profit from discontinued operations -->
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Profit (loss) from discontinued operations</span>
+              <input type="text"
+                     name="discontinued_profit_company_label"
+                     data-key="discontinued_profit_company_label"
+                     class="filing-input label-input"
+                     placeholder="Company label"
+                     value="{{ values|get_item:'discontinued_profit_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="note-td"></td>
+          <td class="val-td">
+            <input type="text"
+                   name="discontinued_profit_current"
+                   data-key="discontinued_profit_current"
+                   class="num-input filing-input"
+                   value="{{ values|get_item:'discontinued_profit_current'|default:'0' }}">
+          </td>
+          <td class="val-td">
+            <input type="text"
+                   name="discontinued_profit_prev"
+                   data-key="discontinued_profit_prev"
+                   class="num-input filing-input"
+                   value="{{ values|get_item:'discontinued_profit_prev'|default:'0' }}">
+          </td>
+        </tr>
+
+        <!-- Total profit — CALCULATED -->
+        <tr class="calc-profit-row">
+          <td>
+            <div class="total-label">
+              <div class="total-label-row">
+                <span class="calc-icon"><i class="fas fa-equals"></i></span>
+                Total profit (loss), net of taxation for the year
+              </div>
+              <input type="text"
+                     name="total_profit_company_label"
+                     data-key="total_profit_company_label"
+                     class="filing-input label-input"
+                     placeholder="Company label"
+                     value="{{ values|get_item:'total_profit_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="note-td"></td>
+          <td class="val-td">
+            <input type="text"
+                   name="total_profit_current"
+                   data-key="total_profit_current"
+                   class="calc-input filing-input calculated-field"
+                   readonly
+                   value="{{ values|get_item:'total_profit_current'|default:'0' }}">
+          </td>
+          <td class="val-td">
+            <input type="text"
+                   name="total_profit_prev"
+                   data-key="total_profit_prev"
+                   class="calc-input filing-input calculated-field"
+                   readonly
+                   value="{{ values|get_item:'total_profit_prev'|default:'0' }}">
+          </td>
+        </tr>
+
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  </form>
+</div>
+
+</body>
+</html>

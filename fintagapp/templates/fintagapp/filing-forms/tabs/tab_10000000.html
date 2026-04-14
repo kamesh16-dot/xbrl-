@@ -1,0 +1,604 @@
+{% load dict_extras %}
+
+<style>
+.fi-section-card {
+  background: #fff; border: 1px solid #e8ecf0;
+  border-radius: 14px; margin-bottom: 20px; overflow: hidden;
+}
+.fi-section-header {
+  display: flex; align-items: center; gap: 14px;
+  padding: 18px 24px; border-bottom: 1px solid #f0f2f7;
+}
+.fi-section-icon {
+  width: 38px; height: 38px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px; flex-shrink: 0;
+}
+.fi-section-icon.blue   { background: #eef1ff; color: #2d4af5; }
+.fi-section-icon.green  { background: #f0fff4; color: #38a169; }
+.fi-section-icon.orange { background: #fff7ed; color: #dd6b20; }
+.fi-section-icon.purple { background: #faf5ff; color: #805ad5; }
+.fi-section-icon.teal   { background: #e6fffa; color: #2c7a7b; }
+.fi-section-header-text h5 { font-size: 14.5px; font-weight: 700; color: #1f334a; margin: 0 0 2px; }
+.fi-section-header-text p  { font-size: 12px; color: #a0aec0; margin: 0; }
+.fi-section-body { padding: 22px 24px; }
+
+.fi-grid-1 { display: grid; grid-template-columns: 1fr; gap: 18px; }
+.fi-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.fi-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; }
+.fi-mb { margin-bottom: 18px; }
+
+.fi-field { display: flex; flex-direction: column; gap: 6px; }
+.fi-label {
+  font-size: 11px; font-weight: 700; color: #718096;
+  text-transform: uppercase; letter-spacing: 0.07em;
+  display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+}
+.req { color: #e53e3e; }
+.ai-badge {
+  background: #eef1ff; color: #2d4af5; border-radius: 4px;
+  padding: 1px 6px; font-size: 10px; font-weight: 700;
+}
+.fi-input, .fi-select {
+  width: 100%; border: 1.5px solid #e2e8f0; border-radius: 8px;
+  padding: 10px 13px; font-size: 13.5px; color: #1f334a;
+  background: #fff; outline: none; transition: border-color 0.15s;
+  min-height: 42px; font-family: inherit;
+}
+.fi-input:focus, .fi-select:focus { border-color: #2d4af5; }
+.fi-input.is-invalid, .fi-select.is-invalid { border-color: #fc8181; }
+
+/* UEN */
+.uen-row { display: flex; gap: 8px; align-items: flex-start; }
+.uen-row .fi-input { flex: 1; }
+.btn-uen-validate {
+  background: #2d4af5; color: #fff; border: none; border-radius: 8px;
+  padding: 10px 16px; font-size: 13px; font-weight: 600; cursor: pointer;
+  white-space: nowrap; transition: background 0.15s; height: 42px;
+}
+.btn-uen-validate:hover { background: #1d3ae0; }
+.uen-verified-badge {
+  display: none; margin-top: 5px;
+  background: #f0fff4; color: #38a169; border: 1px solid #c6f6d5;
+  border-radius: 7px; padding: 5px 12px; font-size: 12.5px; font-weight: 600;
+  align-items: center; gap: 5px;
+}
+.uen-verified-badge.show { display: inline-flex; }
+
+/* Radio cards */
+.radio-card-group { display: flex; gap: 10px; }
+.radio-card {
+  flex: 1; border: 1.5px solid #e2e8f0; border-radius: 9px;
+  padding: 11px 14px; cursor: pointer;
+  display: flex; align-items: center; gap: 10px;
+  font-size: 13px; color: #4a5568; transition: all 0.15s; user-select: none;
+}
+.radio-card:has(input:checked) {
+  border-color: #2d4af5; background: #eef1ff; color: #2d4af5; font-weight: 600;
+}
+.radio-card input[type="radio"] { accent-color: #2d4af5; width: 16px; height: 16px; cursor: pointer; }
+
+.invalid-feedback { font-size: 11.5px; color: #e53e3e; margin-top: 3px; }
+.fi-hint { font-size: 11.5px; color: #a0aec0; margin-top: 4px; }
+.fi-divider { border: none; border-top: 1px solid #f0f2f7; margin: 6px 0 20px; }
+
+@media (max-width: 768px) {
+  .fi-grid-2, .fi-grid-3 { grid-template-columns: 1fr; }
+  .radio-card-group { flex-direction: column; }
+}
+</style>
+
+<div style="padding: 0 4px;">
+
+  <!-- ══ CARD 1: Company Registration ══════════════════════ -->
+  <div class="fi-section-card">
+    <div class="fi-section-header">
+      <div class="fi-section-icon blue"><i class="fas fa-building"></i></div>
+      <div class="fi-section-header-text">
+        <h5>Company Registration &amp; Reporting Details</h5>
+        <p>Basic information about the filing entity</p>
+      </div>
+    </div>
+    <div class="fi-section-body">
+
+      <!-- Entity Name -->
+      <div class="fi-field fi-mb">
+        <label class="fi-label">
+          Entity name (as registered in BizFile)
+          {% if "entity_name" in mandatory_fields %}<span class="req">*</span>{% endif %}
+          <span class="ai-badge">AI</span>
+        </label>
+        <input type="text" name="entity_name" data-key="entity_name"
+               class="fi-input filing-input form-control"
+               value="{{ values|get_item:'entity_name'|default:'' }}"
+               placeholder="e.g. SINGAPORE PTE. LTD.">
+        <div class="invalid-feedback"></div>
+      </div>
+
+      <!-- UEN + Type of XBRL Filing -->
+      <div class="fi-grid-2 fi-mb">
+        <div class="fi-field">
+          <label class="fi-label">
+            UEN
+            {% if "uen" in mandatory_fields %}<span class="req">*</span>{% endif %}
+            <span class="ai-badge">AI</span>
+          </label>
+          <div class="uen-row">
+            <input type="text" name="uen" id="uen" data-key="uen"
+                   class="fi-input filing-input form-control"
+                   value="{{ values|get_item:'uen'|default:'' }}"
+                   placeholder="e.g. 199003215H">
+            <button type="button" id="validate-btn" class="btn-uen-validate" onclick="validateUEN()">
+              Validate
+            </button>
+          </div>
+          <div id="uen-verified-badge" class="uen-verified-badge">
+            <i class="fas fa-check-circle"></i> Verified
+          </div>
+          <div class="invalid-feedback"></div>
+        </div>
+
+        <div class="fi-field">
+          <label class="fi-label">
+            Type of XBRL filing
+            {% if "xbrl_filing_type" in mandatory_fields %}<span class="req">*</span>{% endif %}
+            <span class="ai-badge">AI</span>
+          </label>
+          <select name="xbrl_filing_type" data-key="xbrl_filing_type"
+                  class="fi-select filing-input form-control">
+            <option value="">-- Select --</option>
+            <option value="Full XBRL"    {% if values|get_item:'xbrl_filing_type' == "Full XBRL"    %}selected{% endif %}>Full XBRL</option>
+            <option value="Simplified XBRL" {% if values|get_item:'xbrl_filing_type' == "Simplified XBRL" %}selected{% endif %}>Simplified XBRL</option>
+            <option value="FSH-BFC"      {% if values|get_item:'xbrl_filing_type' == "FSH-BFC"      %}selected{% endif %}>FSH-BFC</option>
+            <option value="FSH-INS"      {% if values|get_item:'xbrl_filing_type' == "FSH-INS"      %}selected{% endif %}>FSH-INS</option>
+          </select>
+          <div class="invalid-feedback"></div>
+        </div>
+      </div>
+
+      <!-- Current Period Start + End -->
+      <div class="fi-grid-2 fi-mb">
+        <div class="fi-field">
+          <label class="fi-label">
+            Current period start date
+            {% if "current_period_start" in mandatory_fields %}<span class="req">*</span>{% endif %}
+            <span class="ai-badge">AI</span>
+          </label>
+          <input type="date" name="current_period_start" data-key="current_period_start"
+                 class="fi-input filing-input form-control"
+                 value="{{ values|get_item:'current_period_start'|default:'' }}">
+          <div class="invalid-feedback"></div>
+        </div>
+        <div class="fi-field">
+          <label class="fi-label">
+            Current period end date
+            {% if "current_period_end" in mandatory_fields %}<span class="req">*</span>{% endif %}
+            <span class="ai-badge">AI</span>
+          </label>
+          <input type="date" name="current_period_end" data-key="current_period_end"
+                 class="fi-input filing-input form-control"
+                 value="{{ values|get_item:'current_period_end'|default:'' }}">
+          <div class="invalid-feedback"></div>
+        </div>
+      </div>
+
+      <!-- Nature of FS + Type of Statement of Financial Position -->
+      <div class="fi-grid-2">
+        <div class="fi-field">
+          <label class="fi-label">
+            Nature of financial statements – company level or consolidated
+            {% if "financial_statement_nature" in mandatory_fields %}<span class="req">*</span>{% endif %}
+          </label>
+          <select name="financial_statement_nature" data-key="financial_statement_nature"
+                  class="fi-select filing-input form-control">
+            <option value="">-- Select --</option>
+            <option value="consolidated" {% if values|get_item:'financial_statement_nature' == "consolidated" %}selected{% endif %}>Consolidated</option>
+            <option value="company"      {% if values|get_item:'financial_statement_nature' == "company"      %}selected{% endif %}>Company level</option>
+          </select>
+          <div class="invalid-feedback"></div>
+        </div>
+        <div class="fi-field">
+          <label class="fi-label">
+            Type of statement of financial position
+            {% if "type_of_statement_of_financial_position" in mandatory_fields %}<span class="req">*</span>{% endif %}
+          </label>
+          <select name="type_of_statement_of_financial_position"
+                  data-key="type_of_statement_of_financial_position"
+                  class="fi-select filing-input form-control">
+            <option value="">-- Select --</option>
+            <option value="Current and non-current" {% if values|get_item:'type_of_statement_of_financial_position' == "Current and non-current" %}selected{% endif %}>Current and non-current</option>
+            <option value="Order of liquidity"      {% if values|get_item:'type_of_statement_of_financial_position' == "Order of liquidity"      %}selected{% endif %}>Order of liquidity</option>
+          </select>
+          <div class="invalid-feedback"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══ CARD 2: Accounting & Currency ══════════════════════ -->
+  <div class="fi-section-card">
+    <div class="fi-section-header">
+      <div class="fi-section-icon green"><i class="fas fa-dollar-sign"></i></div>
+      <div class="fi-section-header-text">
+        <h5>Accounting &amp; Currency</h5>
+        <p>Currency and accounting basis used in the financial statements</p>
+      </div>
+    </div>
+    <div class="fi-section-body">
+
+      <!-- Presentation + Functional Currency -->
+      <div class="fi-grid-2 fi-mb">
+        <div class="fi-field">
+          <label class="fi-label">
+            Description of presentation currency
+            {% if "presentation_currency" in mandatory_fields %}<span class="req">*</span>{% endif %}
+            <span class="ai-badge">AI</span>
+          </label>
+          <select name="presentation_currency" data-key="presentation_currency"
+                  class="fi-select filing-input form-control">
+            <option value="">-- Select --</option>
+            <option value="SGD" {% if values|get_item:'presentation_currency' == "SGD" %}selected{% endif %}>SGD — Singapore Dollar</option>
+            <option value="USD" {% if values|get_item:'presentation_currency' == "USD" %}selected{% endif %}>USD — US Dollar</option>
+            <option value="EUR" {% if values|get_item:'presentation_currency' == "EUR" %}selected{% endif %}>EUR — Euro</option>
+            <option value="GBP" {% if values|get_item:'presentation_currency' == "GBP" %}selected{% endif %}>GBP — British Pound</option>
+            <option value="CNY" {% if values|get_item:'presentation_currency' == "CNY" %}selected{% endif %}>CNY — Chinese Yuan</option>
+            <option value="HKD" {% if values|get_item:'presentation_currency' == "HKD" %}selected{% endif %}>HKD — Hong Kong Dollar</option>
+            <option value="JPY" {% if values|get_item:'presentation_currency' == "JPY" %}selected{% endif %}>JPY — Japanese Yen</option>
+            <option value="AUD" {% if values|get_item:'presentation_currency' == "AUD" %}selected{% endif %}>AUD — Australian Dollar</option>
+          </select>
+          <div class="invalid-feedback"></div>
+        </div>
+        <div class="fi-field">
+          <label class="fi-label">
+            Description of functional currency
+            {% if "functional_currency" in mandatory_fields %}<span class="req">*</span>{% endif %}
+          </label>
+          <select name="functional_currency" data-key="functional_currency"
+                  class="fi-select filing-input form-control">
+            <option value="">-- Select --</option>
+            <option value="SGD" {% if values|get_item:'functional_currency' == "SGD" %}selected{% endif %}>SGD — Singapore Dollar</option>
+            <option value="USD" {% if values|get_item:'functional_currency' == "USD" %}selected{% endif %}>USD — US Dollar</option>
+            <option value="EUR" {% if values|get_item:'functional_currency' == "EUR" %}selected{% endif %}>EUR — Euro</option>
+            <option value="GBP" {% if values|get_item:'functional_currency' == "GBP" %}selected{% endif %}>GBP — British Pound</option>
+            <option value="CNY" {% if values|get_item:'functional_currency' == "CNY" %}selected{% endif %}>CNY — Chinese Yuan</option>
+            <option value="HKD" {% if values|get_item:'functional_currency' == "HKD" %}selected{% endif %}>HKD — Hong Kong Dollar</option>
+            <option value="JPY" {% if values|get_item:'functional_currency' == "JPY" %}selected{% endif %}>JPY — Japanese Yen</option>
+            <option value="AUD" {% if values|get_item:'functional_currency' == "AUD" %}selected{% endif %}>AUD — Australian Dollar</option>
+          </select>
+          <div class="invalid-feedback"></div>
+        </div>
+      </div>
+
+      <!-- Rounding Level + Accounting Standard -->
+      <div class="fi-grid-2 fi-mb">
+        <div class="fi-field">
+          <label class="fi-label">
+            Level of rounding used in financial statements
+            {% if "level_of_rounding_used_in_financial_statements" in mandatory_fields %}<span class="req">*</span>{% endif %}
+          </label>
+          <select name="level_of_rounding_used_in_financial_statements"
+                  data-key="level_of_rounding_used_in_financial_statements"
+                  class="fi-select filing-input form-control">
+            <option value="">-- Select --</option>
+            <option value="Thousands (1,000)"     {% if values|get_item:'level_of_rounding_used_in_financial_statements' == "Thousands"     %}selected{% endif %}>Thousands (1,000)</option>
+            <option value="Millions (1,000,000)"  {% if values|get_item:'level_of_rounding_used_in_financial_statements' == "Millions"  %}selected{% endif %}>Millions (1,000,000)</option>
+            <option value="Actual" {% if values|get_item:'level_of_rounding_used_in_financial_statements' == "Actual" %}selected{% endif %}> Actual </option>
+            <option value="Hundreds (100)"        {% if values|get_item:'level_of_rounding_used_in_financial_statements' == "Hundreds"        %}selected{% endif %}>Hundreds (100)</option>
+          </select>
+          <div class="invalid-feedback"></div>
+        </div>
+        <div class="fi-field">
+          <label class="fi-label">
+            Type of accounting standard used to prepare financial statements
+            {% if "accounting_standard" in mandatory_fields %}<span class="req">*</span>{% endif %}
+          </label>
+          <select name="accounting_standard" data-key="accounting_standard"
+        class="fi-select filing-input form-control">
+
+    <option value="">-- Select --</option>
+
+    <option value="SFRS"
+        {% if values|get_item:'accounting_standard' == "SFRS" %}selected{% endif %}>
+        SFRS (Singapore Financial Reporting Standards)
+    </option>
+
+    <option value="SFRS for SE"
+        {% if values|get_item:'accounting_standard' == "SFRS for SE" %}selected{% endif %}>
+        SFRS for Small Entities
+    </option>
+
+    <option value="SFRS(I)"
+        {% if values|get_item:'accounting_standard' == "SFRS(I)" %}selected{% endif %}>
+        SFRS(I) (including simultaneous compliance with IFRS)
+    </option>
+
+    <option value="SFRS RDR"
+        {% if values|get_item:'accounting_standard' == "SFRS RDR" %}selected{% endif %}>
+        SFRS (Reduced Disclosure Requirements) for eligible companies
+    </option>
+
+    <option value="IFRS"
+        {% if values|get_item:'accounting_standard' == "IFRS" %}selected{% endif %}>
+        IFRS (International Financial Reporting Standards)
+    </option>
+
+    <option value="Other"
+        {% if values|get_item:'accounting_standard' == "Other" %}selected{% endif %}>
+        Other accounting standards
+    </option>
+
+    
+
+</select>
+          <div class="invalid-feedback"></div>
+        </div>
+      </div>
+
+      <!-- Going Concern (radio cards) -->
+      <div class="fi-field">
+        <label class="fi-label">
+          Whether the financial statements are prepared on going concern basis
+          {% if "going_concern" in mandatory_fields %}<span class="req">*</span>{% endif %}
+        </label>
+        <div class="radio-card-group">
+          <label class="radio-card">
+            <input type="radio" name="going_concern" data-key="going_concern"
+                   class="filing-input" value="true"
+                   {% if values|get_item:'going_concern' == "true" %}checked{% endif %}>
+            <i class="fas fa-check-circle" style="color:#38a169;"></i> Yes — going concern
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="going_concern" data-key="going_concern"
+                   class="filing-input" value="false"
+                   {% if values|get_item:'going_concern' == "false" %}checked{% endif %}>
+            <i class="fas fa-times-circle" style="color:#e53e3e;"></i> No — not going concern
+          </label>
+        </div>
+        <div class="invalid-feedback"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══ CARD 3: Comparative Period ════════════════════════ -->
+  <div class="fi-section-card">
+    <div class="fi-section-header">
+      <div class="fi-section-icon orange"><i class="fas fa-calendar-alt"></i></div>
+      <div class="fi-section-header-text">
+        <h5>Comparative Period</h5>
+        <p>Prior year figures for comparison (recommended for Full XBRL)</p>
+      </div>
+    </div>
+    <div class="fi-section-body">
+
+      <!-- Prior Period Start Date only (end date not in BizFile spec) -->
+      <div class="fi-grid-2 fi-mb">
+        <div class="fi-field">
+          <label class="fi-label">
+            Prior period start date
+            {% if "prior_period_start" in mandatory_fields %}<span class="req">*</span>{% endif %}
+          </label>
+          <input type="date" name="prior_period_start" data-key="prior_period_start"
+                 class="fi-input filing-input form-control"
+                 value="{{ values|get_item:'prior_period_start'|default:'' }}">
+          <div class="invalid-feedback"></div>
+        </div>
+      </div>
+
+      <!-- Whether changes to comparative amounts — NEWLY ADDED -->
+      <div class="fi-field">
+        <label class="fi-label">
+          Whether there are any changes to comparative amounts (due to restatements, reclassifications or any other reasons)
+          {% if "whether_there_are_any_changes_in_comparative_amounts" in mandatory_fields %}<span class="req">*</span>{% endif %}
+        </label>
+        <div class="radio-card-group">
+          <label class="radio-card">
+            <input type="radio" name="whether_there_are_any_changes_in_comparative_amounts"
+                   data-key="whether_there_are_any_changes_in_comparative_amounts"
+                   class="filing-input" value="true"
+                   {% if values|get_item:'whether_there_are_any_changes_in_comparative_amounts' == "true" %}checked{% endif %}>
+            <i class="fas fa-check-circle" style="color:#38a169;"></i> Yes
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="whether_there_are_any_changes_in_comparative_amounts"
+                   data-key="whether_there_are_any_changes_in_comparative_amounts"
+                   class="filing-input" value="false"
+                   {% if values|get_item:'whether_there_are_any_changes_in_comparative_amounts' == "false" %}checked{% endif %}>
+            <i class="fas fa-times-circle" style="color:#718096;"></i> No
+          </label>
+        </div>
+        <p class="fi-hint">Leave prior period dates blank if no comparative period applies</p>
+        <div class="invalid-feedback"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══ CARD 4: Additional Statutory Disclosures ══════════ -->
+  <div class="fi-section-card">
+    <div class="fi-section-header">
+      <div class="fi-section-icon purple"><i class="fas fa-file-signature"></i></div>
+      <div class="fi-section-header-text">
+        <h5>Additional Statutory Disclosures</h5>
+        <p>Required statutory information for regulatory compliance</p>
+      </div>
+    </div>
+    <div class="fi-section-body">
+
+      <!-- Auth date + Principal place of business -->
+      <div class="fi-grid-2 fi-mb">
+        <div class="fi-field">
+          <label class="fi-label">
+            Date of authorisation for issue of financial statements
+            {% if "date_of_authorisation_for_issue_of_financial_statements" in mandatory_fields %}<span class="req">*</span>{% endif %}
+          </label>
+          <input type="date" name="date_of_authorisation_for_issue_of_financial_statements"
+                 data-key="date_of_authorisation_for_issue_of_financial_statements"
+                 class="fi-input filing-input form-control"
+                 value="{{ values|get_item:'date_of_authorisation_for_issue_of_financial_statements'|default:'' }}">
+          <div class="invalid-feedback"></div>
+        </div>
+        <div class="fi-field">
+          <label class="fi-label">
+            Principal place of business (if different from registered office)
+            {% if "principal_place_of_business_if_different_from_registered_office" in mandatory_fields %}<span class="req">*</span>{% endif %}
+          </label>
+          <input type="text" name="principal_place_of_business_if_different_from_registered_office"
+                 data-key="principal_place_of_business_if_different_from_registered_office"
+                 class="fi-input filing-input form-control"
+                 value="{{ values|get_item:'principal_place_of_business_if_different_from_registered_office'|default:'' }}"
+                 placeholder="e.g. 13 Tuas Avenue 11, Singapore 639079">
+          <div class="invalid-feedback"></div>
+        </div>
+      </div>
+
+      <!-- Nature of entity's operations -->
+      <div class="fi-grid-1 fi-mb">
+        <div class="fi-field">
+          <label class="fi-label">
+            Description of nature of entity's operations and principal activities
+            {% if "description_of_nature_of_entitys_operations_and_principal_activities" in mandatory_fields %}<span class="req">*</span>{% endif %}
+          </label>
+          <textarea name="description_of_nature_of_entitys_operations_and_principal_activities"
+                    data-key="description_of_nature_of_entitys_operations_and_principal_activities"
+                    class="fi-input filing-input form-control" rows="3"
+                    style="resize:vertical;">{{ values|get_item:'description_of_nature_of_entitys_operations_and_principal_activities'|default:'' }}</textarea>
+          <div class="invalid-feedback"></div>
+        </div>
+      </div>
+
+      <!-- More than 50 employees + Name of parent entity -->
+      <div class="fi-grid-2 fi-mb">
+        <div class="fi-field">
+          <label class="fi-label">
+            Whether company (or group if consolidated accounts are prepared) has more than 50 employees
+            {% if "whether_company_or_group_if_consolidated_accounts_are_prepared_has_more_than50_employees" in mandatory_fields %}<span class="req">*</span>{% endif %}
+          </label>
+          <select name="whether_company_or_group_if_consolidated_accounts_are_prepared_has_more_than50_employees"
+                  data-key="whether_company_or_group_if_consolidated_accounts_are_prepared_has_more_than50_employees"
+                  class="fi-select filing-input form-control">
+            <option value="">-- Select --</option>
+            <option value="true"  {% if values|get_item:'whether_company_or_group_if_consolidated_accounts_are_prepared_has_more_than50_employees' == "true"  %}selected{% endif %}>Yes</option>
+            <option value="false" {% if values|get_item:'whether_company_or_group_if_consolidated_accounts_are_prepared_has_more_than50_employees' == "false" %}selected{% endif %}>No</option>
+          </select>
+          <div class="invalid-feedback"></div>
+        </div>
+        <div class="fi-field">
+          <label class="fi-label">
+            Name of parent entity
+            {% if "name_of_parent_entity" in mandatory_fields %}<span class="req">*</span>{% endif %}
+          </label>
+          <input type="text" name="name_of_parent_entity" data-key="name_of_parent_entity"
+                 class="fi-input filing-input form-control"
+                 value="{{ values|get_item:'name_of_parent_entity'|default:'' }}"
+                 placeholder="e.g. NEK Container Holdings Ltd">
+          <div class="invalid-feedback"></div>
+        </div>
+      </div>
+
+      <!-- Name of ultimate parent of group -->
+      <div class="fi-grid-2">
+        <div class="fi-field">
+          <label class="fi-label">
+            Name of ultimate parent of group
+            {% if "name_of_ultimate_parent_of_group" in mandatory_fields %}<span class="req">*</span>{% endif %}
+          </label>
+          <input type="text" name="name_of_ultimate_parent_of_group"
+                 data-key="name_of_ultimate_parent_of_group"
+                 class="fi-input filing-input form-control"
+                 value="{{ values|get_item:'name_of_ultimate_parent_of_group'|default:'' }}"
+                 placeholder="e.g. Navis Asia Fund V, L.P.">
+          <div class="invalid-feedback"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══ CARD 5: Software & Preparation Details ════════════ -->
+  <div class="fi-section-card">
+    <div class="fi-section-header">
+      <div class="fi-section-icon teal"><i class="fas fa-code"></i></div>
+      <div class="fi-section-header-text">
+        <h5>Details of XBRL File</h5>
+        <p>Technical information about how this XBRL filing was generated</p>
+      </div>
+    </div>
+    <div class="fi-section-body">
+      <div class="fi-grid-3">
+                <div class="fi-field">
+          <label class="fi-label">Taxonomy version</label>
+          <select name="taxonomy_version" data-key="taxonomy_version"
+                  class="fi-select filing-input form-control">
+            <option value="">-- Select --</option>
+            <option value="Full_XBRL_2026_v1.0"                  {% if values|get_item:'taxonomy_version' == "Full_XBRL_2026_v1.0"                  %}selected{% endif %}>Full_XBRL_2026_v1.0</option>
+            <option value="Simplified_XBRL_2026_v1.0"            {% if values|get_item:'taxonomy_version' == "Simplified_XBRL_2026_v1.0"            %}selected{% endif %}>Simplified_XBRL_2026_v1.0</option>
+            <option value="FSH_Banks_&amp;_Finance_Company_2026_v1.0" {% if values|get_item:'taxonomy_version' == "FSH_Banks_&_Finance_Company_2026_v1.0" %}selected{% endif %}>FSH_Banks_&amp;_Finance_Company_2026_v1.0</option>
+            <option value="FSH_Insurance_2026_v1.0"               {% if values|get_item:'taxonomy_version' == "FSH_Insurance_2026_v1.0"               %}selected{% endif %}>FSH_Insurance_2026_v1.0</option>
+          </select>
+          <div class="invalid-feedback"></div>
+        </div>
+ 
+        <div class="fi-field">
+          <label class="fi-label">How was XBRL file prepared</label>
+          <select name="how_was_xbrl_instance_document_prepared"
+                  data-key="how_was_xbrl_instance_document_prepared"
+                  class="fi-select filing-input form-control">
+            <option value="">-- Select --</option>
+            <option value="Outsourced"            {% if values|get_item:'how_was_xbrl_instance_document_prepared' == "Outsourced"            %}selected{% endif %}>Outsourced</option>
+            <option value="In-house"     {% if values|get_item:'how_was_xbrl_instance_document_prepared' == "In-house"     %}selected{% endif %}>In-house</option>
+          </select>
+          <div class="invalid-feedback"></div>
+        </div>
+        <div class="fi-field">
+          <label class="fi-label">
+            Name and version of software used to generate XBRL file
+            {% if "name_and_version_of_software_used_to_generate_instance_document" in mandatory_fields %}<span class="req">*</span>{% endif %}
+          </label>
+          <input type="text" name="name_and_version_of_software_used_to_generate_instance_document"
+                 data-key="name_and_version_of_software_used_to_generate_instance_document"
+                 class="fi-input filing-input form-control"
+                 value="{{ values|get_item:'name_and_version_of_software_used_to_generate_instance_document'|default:'' }}"
+                 placeholder="e.g.Acra Bizfinx">
+          <div class="invalid-feedback"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /wrapper -->
+
+<script>
+async function validateUEN() {
+  const uen   = document.getElementById("uen").value.trim();
+  const btn   = document.getElementById("validate-btn");
+  const badge = document.getElementById("uen-verified-badge");
+
+  if (!uen) { showToast("warning", "Please enter a UEN first."); return; }
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Validating…';
+  badge.classList.remove('show');
+
+  const url = `https://data.gov.sg/api/action/datastore_search?resource_id=d_3f960c10fed6145404ca7b821f263b87&filters={"uen":"${uen}"}&limit=1`;
+  try {
+    const res  = await fetch(url, { headers: { "x-api-key": "v2:0e09670e27ef73aa7aa5fa0a51eb5b81c03a1ec362532c9de116c16f3248edad:TnlYfQ_vR2Yw4ES2f6keQ9_AjYD3znUB" } });
+    const data = await res.json();
+    if (data.result.records.length > 0) {
+      document.querySelector('[name="entity_name"]').value = data.result.records[0].entity_name;
+      badge.classList.add('show');
+      showToast("success", "Company name fetched successfully!");
+    } else {
+      showToast("error", "Invalid UEN or company not found.");
+    }
+  } catch(e) {
+    showToast("error", "Error validating UEN.");
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = 'Validate';
+  }
+}
+</script>
+
+

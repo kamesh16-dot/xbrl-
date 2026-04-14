@@ -1,0 +1,343 @@
+{% load dict_extras %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --border: #e2e5ea;
+    --border-light: #eceef2;
+    --text-primary: #1a1d23;
+    --text-secondary: #6b7280;
+    --text-muted: #9ca3af;
+    --blue: #3b6fd4;
+    --blue-light: #eef3fc;
+    --blue-mid: #dbe7f8;
+    --teal: #0ea5a0;
+    --amber: #d97706;
+    --amber-light: #fffbeb;
+    --purple: #7c3aed;
+    --purple-light: #f5f3ff;
+    --row-hover: #f8f9fb;
+    --header-bg: #f0f2f6;
+    --section-bg: #f7f8fa;
+    --radius: 10px;
+    --font: 'IBM Plex Sans', sans-serif;
+    --mono: 'IBM Plex Mono', monospace;
+  }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text-primary);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .form-panel {
+    max-width: 1100px;
+    margin: 24px auto;
+    padding: 0 16px 48px;
+  }
+
+  /* ─── Page Header ─── */
+  .page-header {
+    padding: 20px 0 16px;
+    border-bottom: 2px solid var(--border);
+    margin-bottom: 24px;
+  }
+  .page-header h2 {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text-primary);
+    letter-spacing: -0.3px;
+  }
+  .page-header .subtitle {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+
+  /* ─── Section Card ─── */
+  .section-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.04);
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    background: var(--section-bg);
+    border-bottom: 1px solid var(--border);
+  }
+  .section-icon {
+    width: 26px; height: 26px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+    background: var(--blue-light);
+    color: var(--blue);
+  }
+  .section-header h3 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  /* ─── Table ─── */
+  .fin-table { width: 100%; border-collapse: collapse; }
+  .fin-table thead tr { background: var(--header-bg); }
+  .fin-table thead th {
+    padding: 9px 12px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .fin-table thead th:first-child { text-align: left; padding-left: 16px; }
+  .fin-table thead th.val-col     { text-align: right; width: 200px; }
+  .col-curr { color: var(--blue) !important; }
+  .col-prev { color: var(--teal) !important; }
+  .col-sub  { font-size: 9px !important; font-weight: 400 !important; color: var(--text-muted) !important; letter-spacing: .4px !important; }
+
+  /* ─── Data rows ─── */
+  .fin-table tbody tr.data-row {
+    border-bottom: 1px solid var(--border-light);
+    transition: background .12s;
+  }
+
+  /* Activity-specific hover tints */
+  .fin-table tbody tr.data-row.operating:hover  { background: var(--blue-light); }
+  .fin-table tbody tr.data-row.investing:hover  { background: var(--amber-light); }
+  .fin-table tbody tr.data-row.financing:hover  { background: var(--purple-light); }
+
+  .fin-table tbody td { padding: 0; vertical-align: middle; }
+
+  /* Activity accent bar on left */
+  .fin-table tbody tr.data-row.operating  td:first-child { border-left: 3px solid var(--blue); }
+  .fin-table tbody tr.data-row.investing  td:first-child { border-left: 3px solid var(--amber); }
+  .fin-table tbody tr.data-row.financing  td:first-child { border-left: 3px solid var(--purple); }
+
+  /* Line item cell */
+  .line-item-cell {
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    min-height: 48px;
+  }
+
+  .activity-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .6px;
+    padding: 2px 7px;
+    border-radius: 20px;
+    margin-bottom: 5px;
+    width: fit-content;
+  }
+  .badge-operating { background: var(--blue-light);   color: var(--blue); }
+  .badge-investing { background: var(--amber-light);  color: var(--amber); }
+  .badge-financing { background: var(--purple-light); color: var(--purple); }
+
+  .line-label { font-size: 12.5px; color: var(--text-primary); }
+
+  /* Company label inline */
+  .label-input {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+    font-size: 11px;
+    color: var(--text-secondary);
+    background: transparent;
+    border: none;
+    border-bottom: 1px dashed var(--border);
+    padding: 2px 0;
+    outline: none;
+    font-family: var(--font);
+    transition: border-color .15s;
+  }
+  .label-input::placeholder { color: var(--text-muted); font-style: italic; }
+  .label-input:focus { border-bottom-color: var(--blue); }
+  .label-input:hover { border-bottom-color: var(--text-muted); }
+
+  /* Value cells */
+  .fin-table tbody td.val-td { padding: 6px 8px; text-align: right; }
+  .num-input {
+    width: 100%;
+    text-align: right;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--text-primary);
+    padding: 6px 10px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    transition: all .15s;
+  }
+  .num-input.operating:focus { background: #fff; border-color: var(--blue);   outline: none; box-shadow: 0 0 0 3px rgba(59,111,212,.1); }
+  .num-input.investing:focus { background: #fff; border-color: var(--amber);  outline: none; box-shadow: 0 0 0 3px rgba(217,119,6,.1); }
+  .num-input.financing:focus { background: #fff; border-color: var(--purple); outline: none; box-shadow: 0 0 0 3px rgba(124,58,237,.1); }
+  .num-input:hover { background: var(--row-hover); border-color: var(--border); }
+  .num-input::placeholder { color: var(--text-muted); }
+
+  /* ─── Scrollable ─── */
+  .table-scroll { overflow-x: auto; }
+
+  @media (max-width: 768px) {
+    .val-col { width: 130px; }
+    .num-input { font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="form-panel">
+
+  <div class="page-header">
+    <div>
+      <h2>Financial Statements Highlights</h2>
+      <div class="subtitle">Statement of Cash Flows — Net Cash Flows</div>
+    </div>
+  </div>
+
+  <form id="cashflow-highlights-form">
+
+  <div class="section-card">
+    <div class="section-header">
+      <span class="section-icon">C</span>
+      <h3>Net Cash Flows</h3>
+    </div>
+
+    <div class="table-scroll">
+    <table class="fin-table">
+      <thead>
+        <tr>
+          <th style="min-width:300px">Activity</th>
+          <th class="val-col col-curr">Current Year<br><span class="col-sub">Value</span></th>
+          <th class="val-col col-prev">Previous Year<br><span class="col-sub">Value</span></th>
+        </tr>
+      </thead>
+      <tbody>
+
+        <!-- Operating activities -->
+        <tr class="data-row operating">
+          <td>
+            <div class="line-item-cell">
+              <span class="activity-badge badge-operating"><i class="fas fa-cog"></i> Operating</span>
+              <span class="line-label">Net cash flows generated from (used in) operating activities</span>
+              <input type="text"
+                     name="net_cash_operating_company_label"
+                     data-key="net_cash_operating_company_label"
+                     class="filing-input label-input"
+                     placeholder="Company label"
+                     value="{{ values|get_item:'net_cash_operating_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="val-td">
+            <input type="text"
+                   name="net_cash_operating_current"
+                   data-key="net_cash_operating_current"
+                   class="num-input filing-input operating"
+                   value="{{ values|get_item:'net_cash_operating_current'|default:'0' }}">
+          </td>
+          <td class="val-td">
+            <input type="text"
+                   name="net_cash_operating_prev"
+                   data-key="net_cash_operating_prev"
+                   class="num-input filing-input operating"
+                   value="{{ values|get_item:'net_cash_operating_prev'|default:'0' }}">
+          </td>
+        </tr>
+
+        <!-- Investing activities -->
+        <tr class="data-row investing">
+          <td>
+            <div class="line-item-cell">
+              <span class="activity-badge badge-investing"><i class="fas fa-chart-line"></i> Investing</span>
+              <span class="line-label">Net cash flows from (used in) investing activities</span>
+              <input type="text"
+                     name="net_cash_investing_company_label"
+                     data-key="net_cash_investing_company_label"
+                     class="filing-input label-input"
+                     placeholder="Company label"
+                     value="{{ values|get_item:'net_cash_investing_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="val-td">
+            <input type="text"
+                   name="net_cash_investing_current"
+                   data-key="net_cash_investing_current"
+                   class="num-input filing-input investing"
+                   value="{{ values|get_item:'net_cash_investing_current'|default:'0' }}">
+          </td>
+          <td class="val-td">
+            <input type="text"
+                   name="net_cash_investing_prev"
+                   data-key="net_cash_investing_prev"
+                   class="num-input filing-input investing"
+                   value="{{ values|get_item:'net_cash_investing_prev'|default:'0' }}">
+          </td>
+        </tr>
+
+        <!-- Financing activities -->
+        <tr class="data-row financing">
+          <td>
+            <div class="line-item-cell">
+              <span class="activity-badge badge-financing"><i class="fas fa-hand-holding-usd"></i> Financing</span>
+              <span class="line-label">Net cash flows from (used in) financing activities</span>
+              <input type="text"
+                     name="net_cash_financing_company_label"
+                     data-key="net_cash_financing_company_label"
+                     class="filing-input label-input"
+                     placeholder="Company label"
+                     value="{{ values|get_item:'net_cash_financing_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="val-td">
+            <input type="text"
+                   name="net_cash_financing_current"
+                   data-key="net_cash_financing_current"
+                   class="num-input filing-input financing"
+                   value="{{ values|get_item:'net_cash_financing_current'|default:'0' }}">
+          </td>
+          <td class="val-td">
+            <input type="text"
+                   name="net_cash_financing_prev"
+                   data-key="net_cash_financing_prev"
+                   class="num-input filing-input financing"
+                   value="{{ values|get_item:'net_cash_financing_prev'|default:'0' }}">
+          </td>
+        </tr>
+
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  </form>
+</div>
+
+</body>
+</html>

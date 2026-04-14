@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>Form Type &amp; Upload Screen</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,typography"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;display=swap"
+        rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        primary: "#3B82F6",
+                        "primary-dark": "#2563EB",
+                        "background-light": "#F8FAFC",
+                        "surface-light": "#FFFFFF",
+                    },
+                    fontFamily: {
+                        display: ["Inter", "sans-serif"],
+                    },
+                },
+            },
+        };
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F8FAFC;
+        }
+
+        /* Stepper styles */
+        .stepper-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+        }
+
+        .step-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            z-index: 1;
+            flex: 1;
+        }
+
+        .step-circle {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background-color: #fff;
+            color: #9CA3AF;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 8px;
+            transition: all 0.3s ease;
+            border: 2px solid #E5E7EB;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .step-label {
+            font-size: 13px;
+            color: #9CA3AF;
+            text-align: center;
+            transition: color 0.3s ease;
+            font-weight: 500;
+        }
+
+        .step-line {
+            position: absolute;
+            left: 50%;
+            right: -50%;
+            top: 18px;
+            height: 2px;
+            background-color: #E5E7EB;
+            z-index: -1;
+        }
+
+        /* Completed step */
+        .step-item.completed .step-circle {
+            background-color: #ECFDF5;
+            color: #10B981;
+            border-color: #10B981;
+        }
+
+        .step-item.completed .step-label {
+            color: #10B981;
+        }
+
+        .step-item.completed .step-line {
+            background-color: #10B981;
+        }
+
+        /* Active step */
+        .step-item.active .step-circle {
+            background-color: #3B82F6;
+            color: #FFFFFF;
+            border-color: #3B82F6;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+        }
+
+        .step-item.active .step-label {
+            color: #3B82F6;
+            font-weight: 600;
+        }
+
+        /* Premium Card */
+        .premium-card {
+            background-color: #FFFFFF;
+            border-radius: 1.5rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 10px 10px -5px rgba(0, 0, 0, 0.02);
+            border: 1px solid rgba(229, 231, 235, 0.5);
+        }
+
+        /* Company Info Box */
+        .company-info-box {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 20px;
+            background-color: #F8FAFC;
+            border: 1px solid #E2E8F0;
+            border-radius: 1rem;
+        }
+
+        .info-icon-wrapper {
+            flex-shrink: 0;
+            width: 48px;
+            height: 48px;
+            background-color: #EFF6FF;
+            border-radius: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #3B82F6;
+        }
+
+        .badge-blue {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 12px;
+            border-radius: 9999px;
+            background-color: #EFF6FF;
+            color: #3B82F6;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.025em;
+        }
+
+        /* Radio cards */
+        .radio-card-input {
+            appearance: none;
+            position: absolute;
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .radio-card {
+            border: 2px solid #E5E7EB;
+            border-radius: 1rem;
+            padding: 1rem 0;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            background-color: #F8FAFC;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            height: 100%;
+        }
+
+        .radio-card:hover {
+            border-color: #93C5FD;
+            background-color: #EFF6FF;
+        }
+
+        .radio-card-input:checked+.radio-card {
+            border-color: #3B82F6;
+            background-color: #EFF6FF;
+            box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.1), 0 2px 4px -1px rgba(59, 130, 246, 0.06);
+        }
+
+        .radio-card-input:checked+.radio-card .icon-wrapper {
+            background-color: #DBEAFE;
+            color: #2563EB;
+        }
+
+        .icon-wrapper {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background-color: #F1F5F9;
+            color: #94A3B8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 8px;
+            transition: all 0.2s;
+        }
+
+        .radio-card-title {
+            font-weight: 700;
+            color: #1F2937;
+            font-size: 0.8125rem;
+            margin-bottom: 2px;
+        }
+
+        .radio-card-desc {
+            color: #9CA3AF;
+            font-size: 0.70rem;
+            font-weight: 500;
+            padding: 0 8px;
+            line-height: 1.2;
+        }
+
+        /* Dropzone */
+        .dropzone-box {
+            background-color: #F8FAFC;
+            border: 2px dashed #E2E8F0;
+            transition: all 0.2s ease-in-out;
+        }
+
+        .dropzone-box:hover {
+            border-color: #3B82F6;
+            background-color: #F0F7FF;
+        }
+
+        /* Pro Tip Box */
+        .pro-tip-box {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 16px;
+            background-color: #FFFBEB;
+            border: 1px solid #FEF3C7;
+            border-radius: 1rem;
+        }
+
+        .pro-tip-icon {
+            flex-shrink: 0;
+            color: #F59E0B;
+            font-size: 20px;
+        }
+    </style>
+</head>
+
+<body>
+    <section class="min-h-screen py-8">
+        <!-- Header -->
+        <header class="max-w-6xl mx-auto px-6 flex justify-between items-center mb-10">
+            <div class="flex items-center gap-3">
+                <a href="{% url 'filing_jobs' %}" class="block transition-transform hover:scale-[1.02]">
+                    <img src="https://app.xberratagger.com.sg/assets/img/login-logo.png" alt="XBERRA Logo" class="h-10">
+                </a>
+            </div>
+            <a href="{% url 'logout' %}"
+                class="flex items-center gap-2 px-4 py-2 border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50 transition-colors font-medium">
+                <span class="material-icons-round text-sm">logout</span>
+                Logout
+            </a>
+        </header>
+
+        <!-- Stepper -->
+        <div class="stepper-container max-w-2xl mx-auto mb-12 px-6">
+            <div class="step-item active" id="stepper-step-1">
+                <div class="step-circle" id="stepper-circle-1">1</div>
+                <span class="step-label">Upload</span>
+                <div class="step-line" id="stepper-line-1"></div>
+            </div>
+            <div class="step-item" id="stepper-step-2">
+                <div class="step-circle" id="stepper-circle-2">2</div>
+                <span class="step-label">Filing Form</span>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <main class="max-w-3xl mx-auto px-6">
+            <!-- Upload Card -->
+            <div class="premium-card p-0 overflow-hidden" id="upload-step-card">
+                <!-- Card Header -->
+                <div class="p-8 pb-6">
+                    <div
+                        class="inline-flex items-center px-3 py-1 rounded-full bg-blue-50 text-blue-600 text-[10px] font-bold uppercase tracking-wider mb-4">
+                        Step 1 of 2
+                    </div>
+                    <h1 class="text-3xl font-bold text-gray-900 mb-3">Upload Data Sheet</h1>
+                    <p class="text-gray-500 leading-relaxed">
+                        Upload your financial data sheet. XBERRA will auto-map fields and flag any gaps before you start
+                        filing.
+                    </p>
+                </div>
+
+                <div class="border-t border-gray-100 mx-8"></div>
+
+                <!-- Card Body -->
+                <div class="p-8 pt-6">
+                    <!-- Company Info Box (Hidden until extraction) -->
+                    <div id="company-info-display" class="company-info-box mb-6 hidden">
+                        <div class="info-icon-wrapper">
+                            <span class="material-icons-round">home</span>
+                        </div>
+                        <div class="flex-grow">
+                            <h3 id="display-company-name" class="font-bold text-gray-900 leading-tight">...</h3>
+                            <div
+                                class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1 text-xs text-gray-500 font-medium">
+                                <span id="display-uen">UEN: ...</span>
+                                <span class="text-gray-300">•</span>
+                                <span id="display-format">...</span>
+                                <span class="text-gray-300">•</span>
+                                <span id="display-year">...</span>
+                                <span class="text-gray-300">•</span>
+                                <span id="display-currency">SGD</span>
+                            </div>
+                        </div>
+                        <div class="shrink-0">
+                            <span class="badge-blue" id="display-badge">...</span>
+                        </div>
+                    </div>
+
+                    <!-- Upload Section -->
+                    <form id="upload-form" method="POST" enctype="multipart/form-data" action="{% url 'upload_pdf' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="company_name" id="hidden_company_name" value="">
+                        <input type="hidden" name="uen" id="hidden_uen" value="">
+                        <input type="hidden" name="year_end" id="hidden_year_end" value="">
+                        <input type="hidden" name="calculation_type_id" id="hidden_calculation_type_id" value="">
+
+                        <div class="mb-5">
+                            <label class="flex items-center gap-2 text-sm font-semibold text-gray-700 mb-4">
+                                <span class="material-icons-round text-blue-600 text-lg">description</span>
+                                Upload financial statement document
+                            </label>
+
+                            <div id="dropzone"
+                                class="dropzone-box rounded-2xl h-64 flex flex-col items-center justify-center relative cursor-pointer overflow-hidden border-2">
+                                <input type="file" name="file" id="file-input" accept=".pdf"
+                                    class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
+
+                                <div class="bg-blue-50 p-4 rounded-full mb-4">
+                                    <span class="material-icons-round text-blue-600 text-3xl">cloud_upload</span>
+                                </div>
+
+                                <p class="text-gray-900 font-bold text-lg mb-1" id="file-name-display">Drag & drop your
+                                    file here</p>
+                                <p class="text-gray-400 text-sm mb-6">or</p>
+
+                                <button type="button"
+                                    class="px-8 py-2.5 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700 transition-all shadow-lg shadow-blue-500/20 active:scale-95">
+                                    Browse files
+                                </button>
+
+                                <div class="mt-8 flex flex-col items-center">
+                                    <p class="text-[10px] text-gray-400 font-bold uppercase tracking-widest mb-3">
+                                        Maximum file size: 20 MB</p>
+                                    <div class="flex gap-2">
+                                        <span
+                                            class="px-3 py-1 bg-white border border-gray-100 rounded text-[10px] font-bold text-gray-500 shadow-sm">.pdf</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action Button -->
+                        <div class="flex justify-center mt-8">
+                            <button type="button" id="proceed-btn"
+                                class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-xl shadow-xl shadow-blue-500/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-50">
+                                <span id="proceed-btn-text">Proceed to Templates</span>
+                                <span class="material-icons-round ml-1">arrow_forward</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Pro Tip -->
+                <div class="px-8 pb-8">
+                    <div class="pro-tip-box">
+                        <span class="material-icons-round pro-tip-icon">info</span>
+                        <p class="text-xs text-amber-900 leading-relaxed font-medium">
+                            <span class="font-bold">Pro tip:</span> Upload your audited financial statement. XBERRA will
+                            automatically extract entity name, reporting period, currency, and key financial figures —
+                            saving you time on manual entry.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Filing Form Card (Hidden initially) -->
+        <div id="filing-form-card" class="premium-card p-0 hidden mb-10 max-w-2xl mx-auto">
+            <!-- Header -->
+            <div class="px-8 py-6 border-b border-gray-100 flex items-start justify-between">
+                <div class="flex items-center gap-4">
+                    <!-- Icon -->
+                    <div
+                        class="w-12 h-12 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center border border-blue-100 shadow-sm">
+                        <span class="material-icons-round text-2xl">post_add</span>
+                    </div>
+                    <div>
+                        <h2 class="text-[1.375rem] font-bold text-gray-900 leading-tight">Create New Filing</h2>
+                        <p class="text-[13px] text-gray-400 font-medium mt-0.5">Enter company details to begin the XBRL
+                            process</p>
+                    </div>
+                </div>
+                <button id="close-filing-btn"
+                    class="w-8 h-8 flex items-center justify-center text-gray-400 rounded-lg hover:bg-gray-100 hover:text-gray-600 border border-gray-100 transition-colors shadow-sm">
+                    <span class="material-icons-round text-lg">close</span>
+                </button>
+            </div>
+
+            <!-- Body -->
+            <div class="p-8 pb-6">
+                <!-- Alert Info -->
+                <div class="flex items-start gap-3 bg-blue-50/70 border border-blue-100/60 p-4 rounded-xl mb-7">
+                    <div
+                        class="w-5 h-5 rounded-full border border-blue-600 text-blue-600 flex items-center justify-center shrink-0 mt-0.5">
+                        <span class="material-icons-round text-xs">priority_high</span>
+                    </div>
+                    <p class="text-sm text-blue-800 leading-relaxed font-medium">
+                        <span class="font-bold">Step 2 of 2</span> — Review extracted details and proceed to filing jobs
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-x-6 gap-y-5">
+                    <!-- Entity Name -->
+                    <div class="col-span-2 flex flex-col gap-1.5">
+                        <label
+                            class="text-[10px] font-bold text-gray-500 uppercase tracking-widest flex items-center gap-1.5">
+                            ENTITY NAME <span
+                                class="text-gray-400 lowercase normal-case text-[9.5px] font-medium tracking-normal">(as
+                                registered in BizFile)</span> <span class="text-red-500">*</span>
+                        </label>
+                        <input type="text" id="modal_company_name" placeholder="e.g. SINGAPORE PTE. LTD."
+                            class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white text-gray-900 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-[13px] font-semibold placeholder-gray-400/80 shadow-sm" />
+                    </div>
+
+                    <!-- UEN -->
+                    <div class="col-span-1 flex flex-col gap-1.5 relative">
+                        <label
+                            class="text-[10px] font-bold text-gray-500 uppercase tracking-widest flex items-center gap-1.5">
+                            UEN <span class="text-red-500">*</span>
+                        </label>
+                        <div class="relative flex items-center">
+                            <input type="text" id="modal_uen" placeholder="e.g. 199003215H"
+                                class="w-full pl-4 pr-[88px] py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white text-gray-900 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-[13px] font-semibold placeholder-gray-400/80 shadow-sm" />
+                            <button type="button" onclick="validateModalUEN()"
+                                class="absolute right-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold rounded-lg shadow-sm transition-colors cursor-pointer z-10 w-[72px] text-center">Validate</button>
+                        </div>
+                    </div>
+
+                    <!-- Financial Year End -->
+                    <div class="col-span-1 flex flex-col gap-1.5">
+                        <label
+                            class="text-[10px] font-bold text-gray-500 uppercase tracking-widest flex items-center gap-1.5">
+                            FINANCIAL YEAR END <span class="text-red-500">*</span>
+                        </label>
+                        <div class="relative">
+                            <input type="text" id="modal_year_end" placeholder="12/31/2025"
+                                class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white text-gray-900 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-[13px] font-semibold placeholder-gray-400/80 shadow-sm pr-10" />
+                            <span
+                                class="material-icons-round absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-600 text-[18px] pointer-events-none">calendar_today</span>
+                        </div>
+                    </div>
+
+                    <!-- Presentation Currency -->
+                    <!-- <div class="col-span-1 flex flex-col gap-1.5 mt-1">
+                        <label class="text-[10px] font-bold text-gray-500 uppercase tracking-widest flex items-center gap-1.5">
+                            PRESENTATION CURRENCY <span class="text-red-500">*</span>
+                        </label>
+                        <div class="relative">
+                            <select id="modal_currency" class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white text-gray-900 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-[13px] font-semibold appearance-none shadow-sm pr-10 cursor-pointer">
+                                <option value="SGD">SGD — Singapore Dollar</option>
+                                <option value="USD">USD — US Dollar</option>
+                            </select>
+                            <span class="material-icons-round absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-[18px] pointer-events-none">expand_more</span>
+                        </div>
+                    </div> -->
+
+                    <!-- Nature of Statements -->
+                    <!-- <div class="col-span-1 flex flex-col gap-1.5 mt-1">
+                        <label class="text-[10px] font-bold text-gray-500 uppercase tracking-widest flex items-center gap-1.5">
+                            NATURE OF STATEMENTS
+                        </label>
+                        <div class="relative">
+                            <select id="modal_nature" class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white text-gray-900 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-[13px] font-semibold appearance-none shadow-sm pr-10 cursor-pointer">
+                                <option value="Company level">Company level</option>
+                                <option value="Consolidated">Consolidated</option>
+                            </select>
+                            <span class="material-icons-round absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-[18px] pointer-events-none">expand_more</span>
+                        </div>
+                    </div> -->
+
+                    <!-- Type of XBRL Filing -->
+                    <div class="col-span-2 mt-4">
+                        <div class="flex items-center gap-3 mb-4">
+                            <label
+                                class="text-[10px] font-bold text-gray-500 uppercase tracking-widest flex items-center gap-1.5 shrink-0">
+                                TYPE OF XBRL FILING <span class="text-red-500 font-bold ml-1">*</span>
+                            </label>
+                            <div class="h-px bg-gray-100 flex-grow"></div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-3" id="xbrl-format-container">
+                            {% for x_format in xbrl_formats %}
+                            <label class="relative cursor-pointer h-28 group">
+                                <input type="radio" name="modal_calculation_type" value="{{ x_format.id }}"
+                                    data-code="{{ x_format.code }}" class="radio-card-input" />
+                                <div class="radio-card">
+                                    <div class="icon-wrapper">
+                                        {% if 'Simplified' in x_format.name %}
+                                        <span class="material-icons-round text-[20px]">description</span>
+                                        {% elif 'Partial' in x_format.name %}
+                                        <span class="material-icons-round text-[20px]">check_circle_outline</span>
+                                        {% else %}
+                                        <span class="material-icons-round text-[20px]">text_snippet</span>
+                                        {% endif %}
+                                    </div>
+                                    <span class="radio-card-title mt-0.5">{{ x_format.name }}</span>
+                                    <span class="radio-card-desc mt-0.5">
+                                        {% if 'Simplified' in x_format.name %}
+                                        SMEs with revenue < $500k {% elif 'Partial' in x_format.name %} Exempt & dormant
+                                            entities {% else %} Listed & large companies {% endif %} </span>
+                                </div>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="px-8 py-5 border-t border-gray-100 flex justify-between items-center bg-gray-50/50">
+                <div class="flex items-center gap-2 text-gray-400">
+                    <span class="material-icons-round text-sm -mt-px text-gray-300">security</span>
+                    <span class="text-[11px] font-medium max-w-[130px] leading-[1.3] text-gray-400">All data is
+                        encrypted and stored securely</span>
+                </div>
+                <div class="flex gap-2">
+                    <button id="cancel-filing-btn"
+                        class="px-6 py-2.5 rounded-xl font-bold bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 hover:text-gray-900 shadow-sm transition-all text-[13px]">
+                        Cancel
+                    </button>
+                    <button id="confirm-filing-btn"
+                        class="px-6 py-2.5 rounded-xl font-bold bg-[#1d4ed8] hover:bg-blue-800 text-white shadow-md shadow-blue-500/20 transition-all flex items-center gap-2 text-[13px]">
+                        <span>Continue to Setup</span>
+                        <span class="material-icons-round text-sm ml-0.5 font-bold">arrow_forward</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const fileInput = document.getElementById('file-input');
+            const proceedBtn = document.getElementById('proceed-btn');
+            const proceedBtnText = document.getElementById('proceed-btn-text');
+            const extractionModal = document.getElementById('filing-form-card');
+            const closeModalBtn = document.getElementById('close-filing-btn');
+            const cancelModalBtn = document.getElementById('cancel-filing-btn');
+            const confirmModalBtn = document.getElementById('confirm-filing-btn');
+            const uploadForm = document.getElementById('upload-form');
+            const fileNameDisplay = document.getElementById('file-name-display');
+
+            const modalCompany = document.getElementById('modal_company_name');
+            const modalUen = document.getElementById('modal_uen');
+            const modalYear = document.getElementById('modal_year_end');
+
+            // Radio elements for calculation type
+            const modalCalculationTypeRadios = document.getElementsByName('modal_calculation_type');
+
+            function getSelectedCalculationType() {
+                for (let radio of modalCalculationTypeRadios) {
+                    if (radio.checked) return radio.value;
+                }
+                return null;
+            }
+
+            function setCalculationTypeByCode(code) {
+                for (let radio of modalCalculationTypeRadios) {
+                    if (radio.getAttribute('data-code').trim() === code.trim()) {
+                        radio.checked = true;
+                        break;
+                    }
+                }
+            }
+
+            // Display elements
+            const companyInfoDisplay = document.getElementById('company-info-display');
+            const displayCompanyName = document.getElementById('display-company-name');
+            const displayUen = document.getElementById('display-uen');
+            const displayFormat = document.getElementById('display-format');
+            const displayYear = document.getElementById('display-year');
+            const displayBadge = document.getElementById('display-badge');
+
+            // Hidden form inputs
+            const hiddenCompany = document.getElementById('hidden_company_name');
+            const hiddenUen = document.getElementById('hidden_uen');
+            const hiddenYear = document.getElementById('hidden_year_end');
+            const hiddenCalculationType = document.getElementById('hidden_calculation_type_id');
+
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    const file = e.target.files[0];
+                    if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+                        showToast('error', 'Only PDF files are allowed.');
+                        e.target.value = '';
+                        fileNameDisplay.textContent = 'Drag & drop your file here';
+                        return;
+                    }
+                    fileNameDisplay.textContent = file.name;
+                } else {
+                    fileNameDisplay.textContent = 'Drag & drop your file here';
+                }
+            });
+
+            const closeModal = () => {
+                document.getElementById('filing-form-card').classList.add('hidden');
+                document.getElementById('upload-step-card').classList.remove('hidden');
+
+                // Revert Stepper to step 1 active, step 2 inactive
+                document.getElementById('stepper-step-1').classList.add('active');
+                document.getElementById('stepper-step-1').classList.remove('completed');
+                document.getElementById('stepper-circle-1').innerHTML = '1';
+                document.getElementById('stepper-step-2').classList.remove('active');
+            };
+
+            closeModalBtn.addEventListener('click', closeModal);
+            cancelModalBtn.addEventListener('click', closeModal);
+
+            proceedBtn.addEventListener('click', async () => {
+                if (!fileInput.files || fileInput.files.length === 0) {
+                    showToast('warning', 'Please select a file to upload first.');
+                    return;
+                }
+
+                // Show loading state
+                const originalText = proceedBtnText.innerHTML;
+                proceedBtnText.textContent = 'Extracting Details...';
+                proceedBtn.disabled = true;
+
+                const formData = new FormData();
+                formData.append('file', fileInput.files[0]);
+
+                try {
+                    const response = await fetch('/api/extract-pdf-info/', {
+                        method: 'POST',
+                        body: formData,
+                        headers: {
+                            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                        }
+                    });
+
+                    const data = await response.json();
+
+                    if (data.status === 'success') {
+                        // Populate modal inputs
+                        modalCompany.value = data.company_name !== 'Not found' ? data.company_name : '';
+                        modalUen.value = data.uen !== 'Not found' ? data.uen : '';
+                        modalYear.value = data.year_end !== 'Not found' ? data.year_end : '';
+
+                        // Update display card
+                        displayCompanyName.textContent = data.company_name;
+                        displayUen.textContent = 'UEN: ' + data.uen;
+                        displayYear.textContent = 'FY' + data.year_end;
+
+                        if (modalUen.value.trim() !== "") {
+                            await validateModalUEN();
+                        }
+
+                        if (data.xbrl_format) {
+                            displayFormat.textContent = data.xbrl_format;
+                            displayBadge.textContent = data.xbrl_format;
+                            setCalculationTypeByCode(data.xbrl_format);
+                        }
+
+                        // Show info display (optional enhancement)
+                        companyInfoDisplay.classList.remove('hidden');
+
+                        // Switch UI to Filing Form Page
+                        document.getElementById('upload-step-card').classList.add('hidden');
+                        document.getElementById('filing-form-card').classList.remove('hidden');
+
+                        // Update Stepper to make step 1 completed, step 2 active
+                        document.getElementById('stepper-step-1').classList.remove('active');
+                        document.getElementById('stepper-step-1').classList.add('completed');
+                        document.getElementById('stepper-circle-1').innerHTML = '<span class="material-icons-round text-lg">check</span>';
+                        document.getElementById('stepper-step-2').classList.add('active');
+                    } else {
+                        showToast('error', 'Error extracting details: ' + (data.message || data.error));
+                    }
+                } catch (error) {
+                    console.error('Error during extraction:', error);
+                    showToast('error', 'An error occurred while extracting details.');
+                } finally {
+                    proceedBtnText.innerHTML = originalText;
+                    proceedBtn.disabled = false;
+                }
+            });
+
+            confirmModalBtn.addEventListener('click', async () => {
+                const selectedFormatId = getSelectedCalculationType();
+                if (!selectedFormatId) {
+                    showToast('warning', 'Please select an XBRL Format before proceeding.');
+                    return;
+                }
+
+                const uenValid = await validateModalUEN();
+                if (!uenValid) {
+                    // Toast error already handled in validateModalUEN
+                    return;
+                }
+
+                confirmModalBtn.disabled = true;
+                confirmModalBtn.classList.add('opacity-75', 'cursor-not-allowed');
+                confirmModalBtn.innerHTML = `
+                    <svg class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <span>Setting up...</span>
+                `;
+
+                hiddenCompany.value = modalCompany.value;
+                hiddenUen.value = modalUen.value;
+                hiddenYear.value = modalYear.value;
+                hiddenCalculationType.value = selectedFormatId;
+
+                uploadForm.submit();
+            });
+        });
+
+        async function validateModalUEN() {
+            const uen = document.getElementById("modal_uen").value.trim();
+            if (!uen) {
+                showToast("warning", "Please enter a UEN first.");
+                return false;
+            }
+
+            const url = `https://data.gov.sg/api/action/datastore_search?resource_id=d_3f960c10fed6145404ca7b821f263b87&filters={"uen":"${uen}"}&limit=1`;
+
+            try {
+                const response = await fetch(url, {
+                    headers: {
+                        "x-api-key": "v2:0e09670e27ef73aa7aa5fa0a51eb5b81c03a1ec362532c9de116c16f3248edad:TnlYfQ_vR2Yw4ES2f6keQ9_AjYD3znUB"
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.result && data.result.records && data.result.records.length > 0) {
+                    const companyName = data.result.records[0].entity_name;
+                    document.getElementById('modal_company_name').value = companyName;
+                    document.getElementById('display-company-name').textContent = companyName;
+                    showToast("success", "Company verified successfully!");
+                    return true;
+                } else {
+                    showToast("error", "Invalid UEN or company not found.");
+                    return false;
+                }
+            } catch (error) {
+                console.error("UEN Validation Error:", error);
+                showToast("error", "Error validating UEN.");
+                return false;
+            }
+        }
+
+        function showToast(type, message) {
+            toastr.options = {
+                closeButton: true,
+                progressBar: true,
+                positionClass: "toast-top-right",
+                timeOut: "3000",
+            };
+            toastr[type](message);
+        }
+    </script>
+</body>
+
+</html>

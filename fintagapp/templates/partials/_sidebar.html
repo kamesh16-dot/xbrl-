@@ -1,0 +1,173 @@
+{% load static %}
+<style>
+/* ═══════════════════════════════════════════════════
+   SHARED SIDEBAR  +  MOBILE TOPBAR
+   Included via: include 'partials/_sidebar.html' with active_page='...'
+═══════════════════════════════════════════════════ */
+
+/* ── Mobile top-bar (hidden on desktop) ─────────── */
+.mob-topbar {
+  display: none;
+  position: fixed; top: 0; left: 0; right: 0; z-index: 300;
+  background: #fff; border-bottom: 1px solid #e8ecf0;
+  height: 56px; padding: 0 16px;
+  align-items: center; justify-content: space-between;
+}
+.mob-topbar img  { height: 32px; }
+.mob-hamburger {
+  background: none; border: none; cursor: pointer;
+  padding: 6px; color: #1f334a; font-size: 20px;
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* ── Overlay (mobile) ───────────────────────────── */
+.sb-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.4); z-index: 198;
+  opacity: 0; transition: opacity 0.25s;
+}
+.sb-overlay.open { display: block; opacity: 1; }
+
+/* ── Sidebar shell ──────────────────────────────── */
+.new-sidebar {
+  width: 230px; min-width: 230px;
+  background: #fff; border-right: 1px solid #e8ecf0;
+  height: 100vh; position: sticky; top: 0;
+  display: flex; flex-direction: column;
+  z-index: 200; flex-shrink: 0;
+  transition: transform 0.25s ease;
+}
+.new-sidebar .sb-top {
+  padding: 20px 16px 12px; flex: 1; overflow-y: auto;
+}
+.new-sidebar .sb-brand img   { max-width: 160px; height: auto; }
+.new-sidebar .sb-brand small {
+  display: block; font-size: 10px; color: #8a9ab5;
+  letter-spacing: 0.05em; text-transform: uppercase; margin-top: 4px;
+}
+.new-sidebar .sb-menu-label {
+  font-size: 10.5px; font-weight: 600; color: #a0aec0;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 0 10px; margin: 8px 0 4px;
+}
+.new-sidebar .nav { gap: 3px; }
+.new-sidebar .nav-link {
+  color: #4a5568; font-size: 13.5px; font-weight: 500;
+  border-radius: 8px; padding: 10px 12px;
+  display: flex; align-items: center; gap: 10px;
+  transition: background 0.15s, color 0.15s; text-decoration: none;
+  min-height: 44px; /* touch target */
+}
+.new-sidebar .nav-link:hover  { background: #f0f4ff; color: #2d4af5; }
+.new-sidebar .nav-link.active { background: #eef1ff; color: #2d4af5; font-weight: 600; }
+.new-sidebar .nav-link i      { width: 18px; text-align: center; font-size: 14px; }
+
+.new-sidebar .sb-footer {
+  padding: 14px 16px; border-top: 1px solid #eef0f4;
+}
+.new-sidebar .user-card {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
+}
+.new-sidebar .user-avatar {
+  width: 34px; height: 34px; border-radius: 8px;
+  background: #2d4af5; color: #fff; font-weight: 700; font-size: 13px;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.new-sidebar .user-name { font-size: 13px; font-weight: 600; color: #1f334a; line-height: 1.2; }
+.new-sidebar .user-role { font-size: 11px; color: #8a9ab5; }
+.new-sidebar .logout-link {
+  color: #e53e3e; font-size: 13.5px; font-weight: 500;
+  border-radius: 8px; padding: 8px 12px;
+  display: flex; align-items: center; gap: 10px;
+  text-decoration: none; transition: background 0.15s; min-height: 44px;
+}
+.new-sidebar .logout-link:hover { background: #fff5f5; }
+
+/* ── Mobile breakpoint ──────────────────────────── */
+@media (max-width: 768px) {
+  .mob-topbar { display: flex; }
+
+  .new-sidebar {
+    position: fixed; top: 0; left: 0; height: 100dvh;
+    transform: translateX(-100%);
+    box-shadow: 4px 0 20px rgba(0,0,0,0.12);
+  }
+  .new-sidebar.open { transform: translateX(0); }
+}
+</style>
+
+<!-- Mobile top-bar -->
+<div class="mob-topbar">
+  <img src="{% static 'fintagapp/img/logo.png' %}" alt="XBERRA Tagger">
+  <button class="mob-hamburger" id="sbToggle" aria-label="Open menu">
+    <i class="fas fa-bars"></i>
+  </button>
+</div>
+
+<!-- Overlay -->
+<div class="sb-overlay" id="sbOverlay"></div>
+
+<!-- Sidebar -->
+<div class="new-sidebar" id="newSidebar">
+  <div class="sb-top">
+    <div class="sb-brand mb-1">
+      <img src="{% static 'fintagapp/img/logo.png' %}" alt="XBERRA Tagger" />
+      <small>smart filing · easy compliance</small>
+    </div>
+    <hr style="border-color:#eef0f4; margin:14px 0 10px;">
+    <div class="sb-menu-label">Menu</div>
+    <ul class="nav flex-column mt-1">
+      <li class="nav-item">
+        <a class="nav-link {% if active_page == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">
+          <i class="fas fa-th-large"></i> Dashboard
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if active_page == 'filings' %}active{% endif %}" href="{% url 'filing_jobs' %}">
+          <i class="far fa-file-alt"></i> All Filings
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if active_page == 'billing' %}active{% endif %}" href="#">
+          <i class="far fa-credit-card"></i> Usage &amp; Billing
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if active_page == 'team' %}active{% endif %}" href="#">
+          <i class="fas fa-users"></i> Team
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if active_page == 'learn' %}active{% endif %}" href="#">
+          <i class="far fa-compass"></i> Learn XBERRA
+        </a>
+      </li>
+    </ul>
+  </div>
+  <div class="sb-footer">
+    <div class="user-card">
+      <div class="user-avatar">AD</div>
+      <div>
+        <div class="user-name">{{ request.user.get_full_name|default:request.user.username }}</div>
+        <div class="user-role">Super Admin</div>
+      </div>
+    </div>
+    <a href="{% url 'logout' %}" class="logout-link">
+      <i class="fas fa-sign-out-alt"></i> Logout
+    </a>
+  </div>
+</div>
+
+<script>
+(function () {
+  const toggle  = document.getElementById('sbToggle');
+  const sidebar = document.getElementById('newSidebar');
+  const overlay = document.getElementById('sbOverlay');
+  if (!toggle) return;
+  function open()  { sidebar.classList.add('open'); overlay.classList.add('open'); document.body.style.overflow = 'hidden'; }
+  function close() { sidebar.classList.remove('open'); overlay.classList.remove('open'); document.body.style.overflow = ''; }
+  toggle.addEventListener('click', open);
+  overlay.addEventListener('click', close);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+})();
+</script>

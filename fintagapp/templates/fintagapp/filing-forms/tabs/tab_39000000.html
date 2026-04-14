@@ -1,0 +1,422 @@
+{% load dict_extras %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --border: #e2e5ea;
+    --border-light: #eceef2;
+    --text-primary: #1a1d23;
+    --text-secondary: #6b7280;
+    --text-muted: #9ca3af;
+    --blue: #3b6fd4;
+    --blue-light: #eef3fc;
+    --blue-mid: #dbe7f8;
+    --teal: #0ea5a0;
+    --indigo: #4f46e5;
+    --indigo-light: #eef2ff;
+    --indigo-mid: #c7d2fe;
+    --red: #dc2626;
+    --row-hover: #f8f9fb;
+    --header-bg: #f0f2f6;
+    --section-bg: #f7f8fa;
+    --radius: 10px;
+    --font: 'IBM Plex Sans', sans-serif;
+    --mono: 'IBM Plex Mono', monospace;
+  }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text-primary);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .form-panel {
+    max-width: 1400px;
+    margin: 24px auto;
+    padding: 0 16px 48px;
+  }
+
+  .page-header {
+    padding: 20px 0 16px;
+    border-bottom: 2px solid var(--border);
+    margin-bottom: 24px;
+  }
+  .page-header h2 {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text-primary);
+    letter-spacing: -0.3px;
+  }
+  .page-header .subtitle {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+
+  .section-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.04);
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    background: var(--section-bg);
+    border-bottom: 1px solid var(--border);
+  }
+  .section-icon {
+    width: 26px; height: 26px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+    background: var(--indigo-light);
+    color: var(--indigo);
+  }
+  .section-header h3 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .fin-table { width: 100%; border-collapse: collapse; }
+  .fin-table thead tr { background: var(--header-bg); }
+  .fin-table thead th {
+    padding: 9px 12px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .fin-table thead th:first-child { text-align: left; padding-left: 16px; }
+  .fin-table thead th.note-col    { text-align: center; width: 70px; }
+  .fin-table thead th.num-col     { text-align: right; width: 130px; }
+  .col-group-header { text-align: center !important; }
+  .col-group-header.blue { color: var(--blue) !important; }
+  .col-group-header.teal { color: var(--teal) !important; }
+  .sub-header {
+    font-size: 9px !important;
+    font-weight: 400 !important;
+    color: var(--text-muted) !important;
+    letter-spacing: .4px !important;
+  }
+
+  .fin-table tbody tr.data-row {
+    border-bottom: 1px solid var(--border-light);
+    transition: background .12s;
+  }
+  .fin-table tbody tr.data-row:hover { background: var(--row-hover); }
+  .fin-table tbody td { padding: 0; vertical-align: middle; }
+
+  .line-item-cell {
+    padding: 10px 16px;
+    display: flex;
+    flex-direction: column;
+    min-height: 44px;
+  }
+  .line-label { font-size: 12.5px; color: var(--text-primary); }
+
+  .label-input {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+    font-size: 11px;
+    color: var(--text-secondary);
+    background: transparent;
+    border: none;
+    border-bottom: 1px dashed var(--border);
+    padding: 2px 0;
+    outline: none;
+    font-family: var(--font);
+    transition: border-color .15s;
+  }
+  .label-input::placeholder { color: var(--text-muted); font-style: italic; }
+  .label-input:focus { border-bottom-color: var(--blue); }
+  .label-input:hover { border-bottom-color: var(--text-muted); }
+
+  .fin-table tbody td.note-td { text-align: center; padding: 10px 8px; }
+  .note-input {
+    width: 56px !important;
+    text-align: center;
+    font-size: 12px;
+    color: var(--blue);
+    font-weight: 500;
+    padding: 4px 6px !important;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    background: transparent;
+    transition: all .15s;
+    font-family: var(--font);
+  }
+  .note-input:hover { background: var(--blue-light); border-color: var(--blue-mid); }
+  .note-input:focus { background: #fff; border-color: var(--blue); outline: none; box-shadow: 0 0 0 3px rgba(59,111,212,.1); }
+  .note-input::placeholder { color: var(--text-muted); font-size: 11px; }
+
+  .fin-table tbody td.num-td { padding: 6px 8px; text-align: right; }
+  .num-input {
+    width: 100%;
+    text-align: right;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--text-primary);
+    padding: 6px 10px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    transition: all .15s;
+  }
+  .num-input:hover { background: var(--row-hover); border-color: var(--border); }
+  .num-input:focus { background: #fff; border-color: var(--blue); outline: none; box-shadow: 0 0 0 3px rgba(59,111,212,.1); }
+  .num-input::placeholder { color: var(--text-muted); font-size: 12px; }
+
+  .table-scroll { overflow-x: auto; }
+
+  @media (max-width: 900px) {
+    .num-col { width: 100px; }
+    .num-input { font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="form-panel">
+
+  <div class="page-header">
+    <div>
+      <h2>Related Party Transactions</h2>
+      <div class="subtitle">Disclosure of transactions between related parties</div>
+    </div>
+  </div>
+
+  <form id="related-party-form">
+
+  <div class="section-card">
+    <div class="section-header">
+      <span class="section-icon">R</span>
+      <h3>Disclosure of Related Party</h3>
+    </div>
+
+    <div class="table-scroll">
+    <table class="fin-table">
+      <thead>
+        <tr>
+          <th style="min-width:280px">Line Item</th>
+          <th class="note-col">Note</th>
+          {% if nature == 'consolidated' %}
+          <th class="num-col col-group-header blue">GROUP<br><span class="sub-header">Current</span></th>
+          <th class="num-col col-group-header blue">GROUP<br><span class="sub-header">Prior</span></th>
+          {% endif %}
+          <th class="num-col col-group-header teal">COMPANY<br><span class="sub-header">Current</span></th>
+          <th class="num-col col-group-header teal">COMPANY<br><span class="sub-header">Prior</span></th>
+        </tr>
+      </thead>
+      <tbody>
+
+        <!-- Overseas investment — no company label in original -->
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Whether the company has overseas investment (subsidiaries, associates or joint ventures)</span>
+            </div>
+          </td>
+          <td class="note-td">
+            <input type="text"
+                   name="rpt_whether_the_company_has_overseas_investment_note"
+                   data-key="rpt_whether_the_company_has_overseas_investment_note"
+                   class="note-input filing-input"
+                   placeholder="Note"
+                   value="{{ values|get_item:'rpt_whether_the_company_has_overseas_investment_note'|default:'' }}">
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td">
+            <input type="text"
+                   name="rpt_whether_the_company_has_overseas_investment_group_current"
+                   data-key="rpt_whether_the_company_has_overseas_investment_group_current"
+                   class="num-input filing-input"
+                   placeholder="0"
+                   value="{{ values|get_item:'rpt_whether_the_company_has_overseas_investment_group_current'|default:'' }}">
+          </td>
+          <td class="num-td">
+            <input type="text"
+                   name="rpt_whether_the_company_has_overseas_investment_group_prev"
+                   data-key="rpt_whether_the_company_has_overseas_investment_group_prev"
+                   class="num-input filing-input"
+                   placeholder="0"
+                   value="{{ values|get_item:'rpt_whether_the_company_has_overseas_investment_group_prev'|default:'' }}">
+          </td>
+          {% endif %}
+          <td class="num-td">
+            <input type="text"
+                   name="rpt_whether_the_company_has_overseas_investment_company_current"
+                   data-key="rpt_whether_the_company_has_overseas_investment_company_current"
+                   class="num-input filing-input"
+                   placeholder="0"
+                   value="{{ values|get_item:'rpt_whether_the_company_has_overseas_investment_company_current'|default:'' }}">
+          </td>
+          <td class="num-td">
+            <input type="text"
+                   name="rpt_whether_the_company_has_overseas_investment_company_prev"
+                   data-key="rpt_whether_the_company_has_overseas_investment_company_prev"
+                   class="num-input filing-input"
+                   placeholder="0"
+                   value="{{ values|get_item:'rpt_whether_the_company_has_overseas_investment_company_prev'|default:'' }}">
+          </td>
+        </tr>
+
+        <!-- Revenue from related parties -->
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Revenue from related parties</span>
+              <input type="text"
+                     name="rpt_revenue_from_related_parties_company_label"
+                     data-key="rpt_revenue_from_related_parties_company_label"
+                     class="filing-input label-input"
+                     placeholder="Company label"
+                     value="{{ values|get_item:'rpt_revenue_from_related_parties_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="note-td">
+            <input type="text"
+                   name="rpt_revenue_from_related_parties_note"
+                   data-key="rpt_revenue_from_related_parties_note"
+                   class="note-input filing-input"
+                   placeholder="Note"
+                   value="{{ values|get_item:'rpt_revenue_from_related_parties_note'|default:'' }}">
+          
+            <button type="button"
+                  class="btn btn-sm btn-outline-primary footnote-btn"
+                  data-key="rpt_revenue_from_related_parties_note">
+            📄
+          </button>
+            </td>
+            {% if nature == 'consolidated' %}
+          <td class="num-td">
+            <input type="text"
+                   name="rpt_revenue_from_related_parties_group_current"
+                   data-key="rpt_revenue_from_related_parties_group_current"
+                   class="num-input filing-input"
+                   placeholder="0"
+                   value="{{ values|get_item:'rpt_revenue_from_related_parties_group_current'|default:'' }}">
+          </td>
+          <td class="num-td">
+            <input type="text"
+                   name="rpt_revenue_from_related_parties_group_prev"
+                   data-key="rpt_revenue_from_related_parties_group_prev"
+                   class="num-input filing-input"
+                   placeholder="0"
+                   value="{{ values|get_item:'rpt_revenue_from_related_parties_group_prev'|default:'' }}">
+          </td>
+          {% endif %}
+          <td class="num-td">
+            <input type="text"
+                   name="rpt_revenue_from_related_parties_company_current"
+                   data-key="rpt_revenue_from_related_parties_company_current"
+                   class="num-input filing-input"
+                   placeholder="0"
+                   value="{{ values|get_item:'rpt_revenue_from_related_parties_company_current'|default:'' }}">
+          </td>
+          <td class="num-td">
+            <input type="text"
+                   name="rpt_revenue_from_related_parties_company_prev"
+                   data-key="rpt_revenue_from_related_parties_company_prev"
+                   class="num-input filing-input"
+                   placeholder="0"
+                   value="{{ values|get_item:'rpt_revenue_from_related_parties_company_prev'|default:'' }}">
+          </td>
+        </tr>
+
+        <!-- Purchases from related parties -->
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Purchases from related parties</span>
+              <input type="text"
+                     name="rpt_purchases_from_related_parties_company_label"
+                     data-key="rpt_purchases_from_related_parties_company_label"
+                     class="filing-input label-input"
+                     placeholder="Company label"
+                     value="{{ values|get_item:'rpt_purchases_from_related_parties_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="note-td">
+            <input type="text"
+                   name="rpt_purchases_from_related_parties_note"
+                   data-key="rpt_purchases_from_related_parties_note"
+                   class="note-input filing-input"
+                   placeholder="Note"
+                   value="{{ values|get_item:'rpt_purchases_from_related_parties_note'|default:'' }}">
+
+          <button type="button"
+                  class="btn btn-sm btn-outline-primary footnote-btn"
+                  data-key="rpt_purchases_from_related_parties_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td">
+            <input type="text"
+                   name="rpt_purchases_from_related_parties_group_current"
+                   data-key="rpt_purchases_from_related_parties_group_current"
+                   class="num-input filing-input"
+                   placeholder="0"
+                   value="{{ values|get_item:'rpt_purchases_from_related_parties_group_current'|default:'' }}">
+          </td>
+          <td class="num-td">
+            <input type="text"
+                   name="rpt_purchases_from_related_parties_group_prev"
+                   data-key="rpt_purchases_from_related_parties_group_prev"
+                   class="num-input filing-input"
+                   placeholder="0"
+                   value="{{ values|get_item:'rpt_purchases_from_related_parties_group_prev'|default:'' }}">
+          </td>
+          {% endif %}
+          <td class="num-td">
+            <input type="text"
+                   name="rpt_purchases_from_related_parties_company_current"
+                   data-key="rpt_purchases_from_related_parties_company_current"
+                   class="num-input filing-input"
+                   placeholder="0"
+                   value="{{ values|get_item:'rpt_purchases_from_related_parties_company_current'|default:'' }}">
+          </td>
+          <td class="num-td">
+            <input type="text"
+                   name="rpt_purchases_from_related_parties_company_prev"
+                   data-key="rpt_purchases_from_related_parties_company_prev"
+                   class="num-input filing-input"
+                   placeholder="0"
+                   value="{{ values|get_item:'rpt_purchases_from_related_parties_company_prev'|default:'' }}">
+          </td>
+        </tr>
+
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  </form>
+</div>
+
+</body>
+</html>

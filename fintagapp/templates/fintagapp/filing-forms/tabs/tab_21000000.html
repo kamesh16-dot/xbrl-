@@ -1,0 +1,658 @@
+{% load dict_extras %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --border: #e2e5ea;
+    --border-light: #eceef2;
+    --text-primary: #1a1d23;
+    --text-secondary: #6b7280;
+    --text-muted: #9ca3af;
+    --blue: #3b6fd4;
+    --blue-light: #eef3fc;
+    --blue-mid: #dbe7f8;
+    --teal: #0ea5a0;
+    --teal-light: #e6f7f7;
+    --green: #16a34a;
+    --green-light: #f0fdf4;
+    --green-mid: #bbf7d0;
+    --amber: #d97706;
+    --amber-light: #fffbeb;
+    --amber-mid: #fde68a;
+    --red: #dc2626;
+    --red-light: #fff1f2;
+    --red-mid: #fecdd3;
+    --slate: #475569;
+    --slate-light: #f1f5f9;
+    --slate-mid: #cbd5e1;
+    --row-hover: #f8f9fb;
+    --header-bg: #f0f2f6;
+    --section-bg: #f7f8fa;
+    --radius: 10px;
+    --font: 'IBM Plex Sans', sans-serif;
+    --mono: 'IBM Plex Mono', monospace;
+  }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text-primary);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .form-panel {
+    max-width: 1100px;
+    margin: 24px auto;
+    padding: 0 16px 48px;
+  }
+
+  /* ─── Page Header ─── */
+  .page-header {
+    padding: 20px 0 16px;
+    border-bottom: 2px solid var(--border);
+    margin-bottom: 24px;
+  }
+  .page-header h2 {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text-primary);
+    letter-spacing: -0.3px;
+  }
+
+  /* ─── Section Card ─── */
+  .section-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.04);
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    background: var(--section-bg);
+    border-bottom: 1px solid var(--border);
+  }
+  .section-icon {
+    width: 26px; height: 26px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .icon-assets  { background: var(--blue-light);  color: var(--blue); }
+  .icon-liab    { background: var(--amber-light); color: var(--amber); }
+  .icon-equity  { background: var(--green-light); color: var(--green); }
+  .icon-credit  { background: var(--red-light);   color: var(--red); }
+
+  .section-header h3 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  /* ─── Highlights Table ─── */
+  /* This form uses only 2 value columns: Current Year + Previous Year */
+  .hl-table { width: 100%; border-collapse: collapse; }
+
+  .hl-table thead tr { background: var(--header-bg); }
+  .hl-table thead th {
+    padding: 9px 12px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .hl-table thead th:first-child { text-align: left; padding-left: 16px; min-width: 300px; }
+  .hl-table thead th.val-col     { text-align: right; width: 200px; }
+  .col-curr { color: var(--blue) !important; }
+  .col-prev { color: var(--teal) !important; }
+  .col-sub  { font-size: 9px !important; font-weight: 400 !important; color: var(--text-muted) !important; letter-spacing: .4px !important; }
+
+  /* ─── Sub-section divider ─── */
+  .hl-table tbody tr.sub-row td {
+    padding: 8px 16px 4px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+    background: var(--section-bg);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border-light);
+  }
+
+  /* ─── Data rows ─── */
+  .hl-table tbody tr.data-row {
+    border-bottom: 1px solid var(--border-light);
+    transition: background .12s;
+  }
+  .hl-table tbody tr.data-row:hover { background: var(--row-hover); }
+  .hl-table tbody td { padding: 0; vertical-align: middle; }
+
+  /* Line item cell */
+  .line-item-cell {
+    padding: 10px 16px;
+    display: flex;
+    flex-direction: column;
+    min-height: 44px;
+  }
+  .line-label {
+    font-size: 12.5px;
+    color: var(--text-primary);
+  }
+
+  /* Company label inline */
+  .label-input {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+    font-size: 11px;
+    color: var(--text-secondary);
+    background: transparent;
+    border: none;
+    border-bottom: 1px dashed var(--border);
+    padding: 2px 0;
+    outline: none;
+    font-family: var(--font);
+    transition: border-color .15s;
+  }
+  .label-input::placeholder { color: var(--text-muted); font-style: italic; }
+  .label-input:focus { border-bottom-color: var(--blue); }
+  .label-input:hover { border-bottom-color: var(--text-muted); }
+
+  /* Value cells */
+  .hl-table tbody td.val-td { padding: 6px 8px; text-align: right; }
+  .num-input {
+    width: 100%;
+    text-align: right;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--text-primary);
+    padding: 6px 10px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    transition: all .15s;
+  }
+  .num-input:hover { background: var(--row-hover); border-color: var(--border); }
+  .num-input:focus { background: #fff; border-color: var(--blue); outline: none; box-shadow: 0 0 0 3px rgba(59,111,212,.1); }
+  .num-input::placeholder { color: var(--text-muted); }
+
+  /* ─── Calculated / Total rows ─── */
+  .hl-table tbody tr.total-assets-row    { background: var(--blue-light);  border-top: 2px solid var(--blue-mid);   border-bottom: 2px solid var(--blue-mid); }
+  .hl-table tbody tr.total-liab-row      { background: var(--amber-light); border-top: 2px solid var(--amber-mid);  border-bottom: 2px solid var(--amber-mid); }
+  .hl-table tbody tr.total-equity-row    { background: var(--green-light); border-top: 2px solid var(--green-mid);  border-bottom: 2px solid var(--green-mid); }
+  .hl-table tbody tr.total-credit-row    { background: var(--red-light);   border-top: 2px solid var(--red-mid);    border-bottom: 2px solid var(--red-mid); }
+  .hl-table tbody tr.total-allowance-row { background: var(--slate-light); border-top: 2px solid var(--slate-mid);  border-bottom: 2px solid var(--slate-mid); }
+
+  .total-label {
+    padding: 11px 16px;
+    font-size: 12.5px;
+    font-weight: 600;
+    display: flex;
+    flex-direction: column;
+    min-height: 44px;
+  }
+  .total-label-row { display: flex; align-items: center; gap: 8px; }
+
+  .calc-icon {
+    width: 20px; height: 20px;
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px;
+    flex-shrink: 0;
+  }
+
+  .total-assets-row    .total-label { color: var(--blue); }
+  .total-assets-row    .calc-icon   { background: var(--blue-mid);   color: var(--blue); }
+  .total-liab-row      .total-label { color: var(--amber); }
+  .total-liab-row      .calc-icon   { background: var(--amber-mid);  color: var(--amber); }
+  .total-equity-row    .total-label { color: var(--green); }
+  .total-equity-row    .calc-icon   { background: var(--green-mid);  color: var(--green); }
+  .total-credit-row    .total-label { color: var(--red); }
+  .total-credit-row    .calc-icon   { background: var(--red-mid);    color: var(--red); }
+  .total-allowance-row .total-label { color: var(--slate); }
+  .total-allowance-row .calc-icon   { background: var(--slate-mid);  color: var(--slate); }
+
+  .calc-input {
+    width: 100%;
+    text-align: right;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 11px 10px;
+    border: none;
+    background: transparent;
+    cursor: not-allowed;
+    color: inherit;
+  }
+  .total-assets-row    .calc-input { color: var(--blue); }
+  .total-liab-row      .calc-input { color: var(--amber); }
+  .total-equity-row    .calc-input { color: var(--green); }
+  .total-credit-row    .calc-input { color: var(--red); }
+  .total-allowance-row .calc-input { color: var(--slate); }
+  .calc-input:focus { outline: none; }
+
+  /* ─── Scrollable ─── */
+  .table-scroll { overflow-x: auto; }
+
+  /* ─── Calculated animation ─── */
+  .calculated-updated { animation: highlightUpdate 1s ease-out; }
+  @keyframes highlightUpdate {
+    0%   { background-color: #bfdbfe !important; }
+    100% { background-color: transparent !important; }
+  }
+
+  @media (max-width: 768px) {
+    .val-col { width: 130px; }
+    .num-input, .calc-input { font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="form-panel">
+
+  <div class="page-header">
+    <h2>Financial Statements Highlights</h2>
+  </div>
+
+  <form>
+
+  <!-- ══════════════════════════════════════════════
+       STATEMENT OF FINANCIAL POSITION
+  ═══════════════════════════════════════════════ -->
+
+  <!-- ASSETS -->
+  <div class="section-card">
+    <div class="section-header">
+      <span class="section-icon icon-assets">A</span>
+      <h3>Statement of Financial Position — Assets</h3>
+    </div>
+    <div class="table-scroll">
+    <table class="hl-table">
+      <thead>
+        <tr>
+          <th>Line Item</th>
+          <th class="val-col col-curr">Current Year<br><span class="col-sub">Value</span></th>
+          <th class="val-col col-prev">Previous Year<br><span class="col-sub">Value</span></th>
+        </tr>
+      </thead>
+      <tbody>
+
+        <!-- Total current assets -->
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Total current assets</span>
+              <input type="text" name="total_current_assets_company_label" data-key="total_current_assets_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'total_current_assets_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="val-td"><input type="text" name="total_current_assets_current" data-key="total_current_assets_current" class="num-input filing-input" value="{{ values|get_item:'total_current_assets_current'|default:'0' }}"></td>
+          <td class="val-td"><input type="text" name="total_current_assets_previous" data-key="total_current_assets_previous" class="num-input filing-input" value="{{ values|get_item:'total_current_assets_previous'|default:'0' }}"></td>
+        </tr>
+
+        <!-- Total non-current assets -->
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Total non-current assets</span>
+              <input type="text" name="total_noncurrent_assets_company_label" data-key="total_noncurrent_assets_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'total_noncurrent_assets_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="val-td"><input type="text" name="total_noncurrent_assets_current" data-key="total_noncurrent_assets_current" class="num-input filing-input" value="{{ values|get_item:'total_noncurrent_assets_current'|default:'0' }}"></td>
+          <td class="val-td"><input type="text" name="total_noncurrent_assets_previous" data-key="total_noncurrent_assets_previous" class="num-input filing-input" value="{{ values|get_item:'total_noncurrent_assets_previous'|default:'0' }}"></td>
+        </tr>
+
+        <!-- Total assets — CALCULATED -->
+        <tr class="total-assets-row">
+          <td>
+            <div class="total-label">
+              <div class="total-label-row">
+                <span class="calc-icon"><i class="fas fa-equals"></i></span>
+                Total assets
+              </div>
+              <input type="text" name="total_assets_company_label" data-key="total_assets_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'total_assets_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="val-td"><input type="text" name="total_assets_current" data-key="total_assets_current" class="calc-input filing-input calculated-field" readonly value="{{ values|get_item:'total_assets_current'|default:'0' }}"></td>
+          <td class="val-td"><input type="text" name="total_assets_previous" data-key="total_assets_previous" class="calc-input filing-input calculated-field" readonly value="{{ values|get_item:'total_assets_previous'|default:'0' }}"></td>
+        </tr>
+
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <!-- LIABILITIES -->
+  <div class="section-card">
+    <div class="section-header">
+      <span class="section-icon icon-liab">L</span>
+      <h3>Statement of Financial Position — Liabilities</h3>
+    </div>
+    <div class="table-scroll">
+    <table class="hl-table">
+      <thead>
+        <tr>
+          <th>Line Item</th>
+          <th class="val-col col-curr">Current Year<br><span class="col-sub">Value</span></th>
+          <th class="val-col col-prev">Previous Year<br><span class="col-sub">Value</span></th>
+        </tr>
+      </thead>
+      <tbody>
+
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Total current liabilities</span>
+              <input type="text" name="total_current_liabilities_company_label" data-key="total_current_liabilities_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'total_current_liabilities_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="val-td"><input type="text" name="total_current_liabilities_current" data-key="total_current_liabilities_current" class="num-input filing-input" value="{{ values|get_item:'total_current_liabilities_current'|default:'0' }}"></td>
+          <td class="val-td"><input type="text" name="total_current_liabilities_previous" data-key="total_current_liabilities_previous" class="num-input filing-input" value="{{ values|get_item:'total_current_liabilities_previous'|default:'0' }}"></td>
+        </tr>
+
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Total non-current liabilities</span>
+              <input type="text" name="total_noncurrent_liabilities_company_label" data-key="total_noncurrent_liabilities_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'total_noncurrent_liabilities_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="val-td"><input type="text" name="total_noncurrent_liabilities_current" data-key="total_noncurrent_liabilities_current" class="num-input filing-input" value="{{ values|get_item:'total_noncurrent_liabilities_current'|default:'0' }}"></td>
+          <td class="val-td"><input type="text" name="total_noncurrent_liabilities_previous" data-key="total_noncurrent_liabilities_previous" class="num-input filing-input" value="{{ values|get_item:'total_noncurrent_liabilities_previous'|default:'0' }}"></td>
+        </tr>
+
+        <!-- Total liabilities — CALCULATED -->
+        <tr class="total-liab-row">
+          <td>
+            <div class="total-label">
+              <div class="total-label-row">
+                <span class="calc-icon"><i class="fas fa-equals"></i></span>
+                Total liabilities
+              </div>
+              <input type="text" name="total_liabilities_company_label" data-key="total_liabilities_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'total_liabilities_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="val-td"><input type="text" name="total_liabilities_current" data-key="total_liabilities_current" class="calc-input filing-input calculated-field" readonly value="{{ values|get_item:'total_liabilities_current'|default:'0' }}"></td>
+          <td class="val-td"><input type="text" name="total_liabilities_previous" data-key="total_liabilities_previous" class="calc-input filing-input calculated-field" readonly value="{{ values|get_item:'total_liabilities_previous'|default:'0' }}"></td>
+        </tr>
+
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <!-- EQUITY -->
+  <div class="section-card">
+    <div class="section-header">
+      <span class="section-icon icon-equity">E</span>
+      <h3>Statement of Financial Position — Equity</h3>
+    </div>
+    <div class="table-scroll">
+    <table class="hl-table">
+      <thead>
+        <tr>
+          <th>Line Item</th>
+          <th class="val-col col-curr">Current Year<br><span class="col-sub">Value</span></th>
+          <th class="val-col col-prev">Previous Year<br><span class="col-sub">Value</span></th>
+        </tr>
+      </thead>
+      <tbody>
+
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Share capital (Issued share capital)</span>
+              <input type="text" name="share_capital_company_label" data-key="share_capital_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'share_capital_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="val-td"><input type="text" name="share_capital_current" data-key="share_capital_current" class="num-input filing-input" value="{{ values|get_item:'share_capital_current'|default:'0' }}"></td>
+          <td class="val-td"><input type="text" name="share_capital_previous" data-key="share_capital_previous" class="num-input filing-input" value="{{ values|get_item:'share_capital_previous'|default:'0' }}"></td>
+        </tr>
+
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Treasury shares</span>
+              <input type="text" name="treasury_shares_company_label" data-key="treasury_shares_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'treasury_shares_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="val-td"><input type="text" name="treasury_shares_current" data-key="treasury_shares_current" class="num-input filing-input" value="{{ values|get_item:'treasury_shares_current'|default:'0' }}"></td>
+          <td class="val-td"><input type="text" name="treasury_shares_previous" data-key="treasury_shares_previous" class="num-input filing-input" value="{{ values|get_item:'treasury_shares_previous'|default:'0' }}"></td>
+        </tr>
+
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Accumulated profits (losses)</span>
+              <input type="text" name="retained_earnings_company_label" data-key="retained_earnings_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'retained_earnings_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="val-td"><input type="text" name="retained_earnings_current" data-key="retained_earnings_current" class="num-input filing-input" value="{{ values|get_item:'retained_earnings_current'|default:'0' }}"></td>
+          <td class="val-td"><input type="text" name="retained_earnings_previous" data-key="retained_earnings_previous" class="num-input filing-input" value="{{ values|get_item:'retained_earnings_previous'|default:'0' }}"></td>
+        </tr>
+
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Other reserves attributable to owners</span>
+              <input type="text" name="other_reserves_company_label" data-key="other_reserves_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'other_reserves_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="val-td"><input type="text" name="other_reserves_current" data-key="other_reserves_current" class="num-input filing-input" value="{{ values|get_item:'other_reserves_current'|default:'0' }}"></td>
+          <td class="val-td"><input type="text" name="other_reserves_previous" data-key="other_reserves_previous" class="num-input filing-input" value="{{ values|get_item:'other_reserves_previous'|default:'0' }}"></td>
+        </tr>
+
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Non-controlling interests</span>
+              <input type="text" name="noncontrolling_interest_company_label" data-key="noncontrolling_interest_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'noncontrolling_interest_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="val-td"><input type="text" name="noncontrolling_interest_current" data-key="noncontrolling_interest_current" class="num-input filing-input" value="{{ values|get_item:'noncontrolling_interest_current'|default:'0' }}"></td>
+          <td class="val-td"><input type="text" name="noncontrolling_interest_previous" data-key="noncontrolling_interest_previous" class="num-input filing-input" value="{{ values|get_item:'noncontrolling_interest_previous'|default:'0' }}"></td>
+        </tr>
+
+        <!-- Total equity — CALCULATED -->
+        <tr class="total-equity-row">
+          <td>
+            <div class="total-label">
+              <div class="total-label-row">
+                <span class="calc-icon"><i class="fas fa-equals"></i></span>
+                Total equity
+              </div>
+              <input type="text" name="total_equity_company_label" data-key="total_equity_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'total_equity_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="val-td"><input type="text" name="total_equity_current" data-key="total_equity_current" class="calc-input filing-input calculated-field" readonly value="{{ values|get_item:'total_equity_current'|default:'0' }}"></td>
+          <td class="val-td"><input type="text" name="total_equity_previous" data-key="total_equity_previous" class="calc-input filing-input calculated-field" readonly value="{{ values|get_item:'total_equity_previous'|default:'0' }}"></td>
+        </tr>
+
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       ADDITIONAL HIGHLIGHTS — CREDIT QUALITY
+  ═══════════════════════════════════════════════ -->
+  <div class="section-card">
+    <div class="section-header">
+      <span class="section-icon icon-credit">C</span>
+      <h3>Additional Highlights — Credit Quality of Debts</h3>
+    </div>
+    <div class="table-scroll">
+    <table class="hl-table">
+      <thead>
+        <tr>
+          <th>Line Item</th>
+          <th class="val-col col-curr">Current Year<br><span class="col-sub">Value</span></th>
+          <th class="val-col col-prev">Previous Year<br><span class="col-sub">Value</span></th>
+        </tr>
+      </thead>
+      <tbody>
+
+        <tr class="sub-row"><td colspan="3">Credit Facility Categories</td></tr>
+
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Credit facilities categorised as pass</span>
+              <input type="text" name="credit_pass_company_label" data-key="credit_pass_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'credit_pass_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="val-td"><input type="text" name="credit_pass_current" data-key="credit_pass_current" class="num-input filing-input" value="{{ values|get_item:'credit_pass_current'|default:'0' }}"></td>
+          <td class="val-td"><input type="text" name="credit_pass_previous" data-key="credit_pass_previous" class="num-input filing-input" value="{{ values|get_item:'credit_pass_previous'|default:'0' }}"></td>
+        </tr>
+
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Credit facilities categorised as special mention</span>
+              <input type="text" name="credit_special_company_label" data-key="credit_special_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'credit_special_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="val-td"><input type="text" name="credit_special_current" data-key="credit_special_current" class="num-input filing-input" value="{{ values|get_item:'credit_special_current'|default:'0' }}"></td>
+          <td class="val-td"><input type="text" name="credit_special_previous" data-key="credit_special_previous" class="num-input filing-input" value="{{ values|get_item:'credit_special_previous'|default:'0' }}"></td>
+        </tr>
+
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Credit facilities categorised as substandard</span>
+              <input type="text" name="credit_substandard_company_label" data-key="credit_substandard_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'credit_substandard_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="val-td"><input type="text" name="credit_substandard_current" data-key="credit_substandard_current" class="num-input filing-input" value="{{ values|get_item:'credit_substandard_current'|default:'0' }}"></td>
+          <td class="val-td"><input type="text" name="credit_substandard_previous" data-key="credit_substandard_previous" class="num-input filing-input" value="{{ values|get_item:'credit_substandard_previous'|default:'0' }}"></td>
+        </tr>
+
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Credit facilities categorised as doubtful</span>
+              <input type="text" name="credit_doubtful_company_label" data-key="credit_doubtful_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'credit_doubtful_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="val-td"><input type="text" name="credit_doubtful_current" data-key="credit_doubtful_current" class="num-input filing-input" value="{{ values|get_item:'credit_doubtful_current'|default:'0' }}"></td>
+          <td class="val-td"><input type="text" name="credit_doubtful_previous" data-key="credit_doubtful_previous" class="num-input filing-input" value="{{ values|get_item:'credit_doubtful_previous'|default:'0' }}"></td>
+        </tr>
+
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Credit facilities categorised as loss</span>
+              <input type="text" name="credit_loss_company_label" data-key="credit_loss_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'credit_loss_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="val-td"><input type="text" name="credit_loss_current" data-key="credit_loss_current" class="num-input filing-input" value="{{ values|get_item:'credit_loss_current'|default:'0' }}"></td>
+          <td class="val-td"><input type="text" name="credit_loss_previous" data-key="credit_loss_previous" class="num-input filing-input" value="{{ values|get_item:'credit_loss_previous'|default:'0' }}"></td>
+        </tr>
+
+        <!-- Total credit facilities — CALCULATED -->
+        <tr class="total-credit-row">
+          <td>
+            <div class="total-label">
+              <div class="total-label-row">
+                <span class="calc-icon"><i class="fas fa-plus"></i></span>
+                Total credit facilities
+              </div>
+              <input type="text" name="total_credit_company_label" data-key="total_credit_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'total_credit_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="val-td"><input type="text" name="total_credit_current" data-key="total_credit_current" class="calc-input filing-input calculated-field" readonly value="{{ values|get_item:'total_credit_current'|default:'0' }}"></td>
+          <td class="val-td"><input type="text" name="total_credit_previous" data-key="total_credit_previous" class="calc-input filing-input calculated-field" readonly value="{{ values|get_item:'total_credit_previous'|default:'0' }}"></td>
+        </tr>
+
+        <tr class="sub-row"><td colspan="3">Allowances &amp; Collaterals</td></tr>
+
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">General allowance for debts</span>
+              <input type="text" name="general_allowance_company_label" data-key="general_allowance_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'general_allowance_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="val-td"><input type="text" name="general_allowance_current" data-key="general_allowance_current" class="num-input filing-input" value="{{ values|get_item:'general_allowance_current'|default:'0' }}"></td>
+          <td class="val-td"><input type="text" name="general_allowance_previous" data-key="general_allowance_previous" class="num-input filing-input" value="{{ values|get_item:'general_allowance_previous'|default:'0' }}"></td>
+        </tr>
+
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Specific allowance for debts</span>
+              <input type="text" name="specific_allowance_company_label" data-key="specific_allowance_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'specific_allowance_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="val-td"><input type="text" name="specific_allowance_current" data-key="specific_allowance_current" class="num-input filing-input" value="{{ values|get_item:'specific_allowance_current'|default:'0' }}"></td>
+          <td class="val-td"><input type="text" name="specific_allowance_previous" data-key="specific_allowance_previous" class="num-input filing-input" value="{{ values|get_item:'specific_allowance_previous'|default:'0' }}"></td>
+        </tr>
+
+        <!-- Total allowance — CALCULATED -->
+        <tr class="total-allowance-row">
+          <td>
+            <div class="total-label">
+              <div class="total-label-row">
+                <span class="calc-icon"><i class="fas fa-plus"></i></span>
+                Total allowance for debts
+              </div>
+              <input type="text" name="total_allowance_company_label" data-key="total_allowance_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'total_allowance_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="val-td"><input type="text" name="total_allowance_current" data-key="total_allowance_current" class="calc-input filing-input calculated-field" readonly value="{{ values|get_item:'total_allowance_current'|default:'0' }}"></td>
+          <td class="val-td"><input type="text" name="total_allowance_previous" data-key="total_allowance_previous" class="calc-input filing-input calculated-field" readonly value="{{ values|get_item:'total_allowance_previous'|default:'0' }}"></td>
+        </tr>
+
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Collaterals for debts</span>
+              <input type="text" name="collaterals_company_label" data-key="collaterals_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'collaterals_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="val-td"><input type="text" name="collaterals_current" data-key="collaterals_current" class="num-input filing-input" value="{{ values|get_item:'collaterals_current'|default:'0' }}"></td>
+          <td class="val-td"><input type="text" name="collaterals_previous" data-key="collaterals_previous" class="num-input filing-input" value="{{ values|get_item:'collaterals_previous'|default:'0' }}"></td>
+        </tr>
+
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Commitments against debts</span>
+              <input type="text" name="commitments_company_label" data-key="commitments_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'commitments_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="val-td"><input type="text" name="commitments_current" data-key="commitments_current" class="num-input filing-input" value="{{ values|get_item:'commitments_current'|default:'0' }}"></td>
+          <td class="val-td"><input type="text" name="commitments_previous" data-key="commitments_previous" class="num-input filing-input" value="{{ values|get_item:'commitments_previous'|default:'0' }}"></td>
+        </tr>
+
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  </form>
+</div>
+
+</body>
+</html>

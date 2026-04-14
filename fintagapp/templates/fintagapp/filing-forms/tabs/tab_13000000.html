@@ -1,0 +1,403 @@
+{% load dict_extras %}
+
+<div style="padding: 0 4px;">
+
+  <!-- ══ CARD 1: Audit Opinion ══════════════════════════════ -->
+  <div class="fi-section-card">
+    <div class="fi-section-header">
+      <div class="fi-section-icon blue"><i class="far fa-check-square"></i></div>
+      <div class="fi-section-header-text">
+        <h5>Disclosures in Independent Auditors' Report</h5>
+        <p>Audit opinion and standards used to conduct the audit</p>
+      </div>
+    </div>
+    <div class="fi-section-body">
+
+      <!-- Audit Opinion + Auditing Standards -->
+      <div class="fi-grid-2 fi-mb">
+        <div class="fi-field">
+          <label class="fi-label">
+            Type of audit opinion in independent auditors' report
+            {% if "type_of_audit_opinion_in_independent_auditors_report" in mandatory_fields %}<span class="req">*</span>{% endif %}
+          </label>
+          <select name="type_of_audit_opinion_in_independent_auditors_report"
+                  data-key="type_of_audit_opinion_in_independent_auditors_report"
+                  class="fi-select filing-input form-control">
+            <option value="">-- Select --</option>
+            <option value="Not audited" {% if values|get_item:"type_of_audit_opinion_in_independent_auditors_report" == "Not audited" %}selected{% endif %}>Not audited</option>
+            <option value="Unqualified (clean) audit opinion" {% if values|get_item:"type_of_audit_opinion_in_independent_auditors_report" == "Unqualified (clean) audit opinion" %}selected{% endif %}>Unqualified (clean) audit opinion</option>
+            <option value="Unqualified with emphasis of matter" {% if values|get_item:"type_of_audit_opinion_in_independent_auditors_report" == "Unqualified with emphasis of matter" %}selected{% endif %}>Unqualified with emphasis of matter</option>
+            <option value="Qualified opinion" {% if values|get_item:"type_of_audit_opinion_in_independent_auditors_report" == "Qualified opinion" %}selected{% endif %}>Qualified opinion</option>
+            <option value="Adverse opinion" {% if values|get_item:"type_of_audit_opinion_in_independent_auditors_report" == "Adverse opinion" %}selected{% endif %}>Adverse opinion</option>
+            <option value="Disclaimer of opinion" {% if values|get_item:"type_of_audit_opinion_in_independent_auditors_report" == "Disclaimer of opinion" %}selected{% endif %}>Disclaimer of opinion</option>
+          </select>
+          <div class="invalid-feedback"></div>
+        </div>
+
+        <div class="fi-field">
+          <label class="fi-label">
+            Auditing standards used to conduct the audit
+            {% if "auditing_standards_used_to_conduct_audit" in mandatory_fields %}<span class="req">*</span>{% endif %}
+          </label>
+          <select name="auditing_standards_used_to_conduct_audit"
+                  data-key="auditing_standards_used_to_conduct_audit"
+                  class="fi-select filing-input form-control">
+            <option value="">-- Select --</option>
+            <option value="Singapore Standards on Auditing" {% if values|get_item:"auditing_standards_used_to_conduct_audit" == "Singapore Standards on Auditing" %}selected{% endif %}>Singapore Standards on Auditing</option>
+            <option value="International Standards on Auditing" {% if values|get_item:"auditing_standards_used_to_conduct_audit" == "International Standards on Auditing" %}selected{% endif %}>International Standards on Auditing</option>
+            <option value="US Generally Accepted Auditing Standards" {% if values|get_item:"auditing_standards_used_to_conduct_audit" == "US Generally Accepted Auditing Standards" %}selected{% endif %}>US Generally Accepted Auditing Standards</option>
+            <option value="Others" {% if values|get_item:"auditing_standards_used_to_conduct_audit" == "Others" %}selected{% endif %}>Others</option>
+          </select>
+          <div class="invalid-feedback"></div>
+        </div>
+      </div>
+
+      <!-- Auditor Year + Number of KAM -->
+      <div class="fi-grid-2">
+        <div class="fi-field">
+          <label class="fi-label">
+            Year of appointment of signing auditor
+            {% if "year_of_appointment_of_signing_auditor" in mandatory_fields %}<span class="req">*</span>{% endif %}
+          </label>
+          <input type="number"
+                 name="year_of_appointment_of_signing_auditor"
+                 data-key="year_of_appointment_of_signing_auditor"
+                 class="fi-input filing-input form-control"
+                 value="{{ values|get_item:'year_of_appointment_of_signing_auditor'|default:'' }}"
+                 placeholder="e.g. 2022">
+          <div class="invalid-feedback"></div>
+        </div>
+        <div class="fi-field">
+          <label class="fi-label">
+            Number of Key Audit Matters reported
+            {% if "number_of_key_audit_matters_reported" in mandatory_fields %}<span class="req">*</span>{% endif %}
+          </label>
+          <input type="number"
+                 name="number_of_key_audit_matters_reported"
+                 data-key="number_of_key_audit_matters_reported"
+                 class="fi-input filing-input form-control"
+                 value="{{ values|get_item:'number_of_key_audit_matters_reported'|default:'' }}"
+                 placeholder="e.g. 2">
+          <div class="invalid-feedback"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══ CARD 2: Modified Audit Report ══════════════════════ -->
+  <div class="fi-section-card">
+    <div class="fi-section-header">
+      <div class="fi-section-icon orange"><i class="fas fa-exclamation-triangle"></i></div>
+      <div class="fi-section-header-text">
+        <h5>Areas Covered by the Modified Audit Report</h5>
+        <p>Indicate which areas were covered by a modified audit opinion</p>
+      </div>
+    </div>
+    <div class="fi-section-body">
+
+      <!-- Yes/No radio cards for each modified audit area -->
+      {% with yes="Yes" no="No" %}
+
+      <div class="fi-field fi-mb">
+        <label class="fi-label">
+          Impairment of assets
+          {% if "reason_for_modified_audit_opinion_related_to_impairment_of_assets" in mandatory_fields %}<span class="req">*</span>{% endif %}
+        </label>
+        <div class="radio-card-group">
+          <label class="radio-card">
+            <input type="radio" name="reason_for_modified_audit_opinion_related_to_impairment_of_assets"
+                   data-key="reason_for_modified_audit_opinion_related_to_impairment_of_assets"
+                   class="filing-input" value="Yes"
+                   {% if values|get_item:"reason_for_modified_audit_opinion_related_to_impairment_of_assets" == yes %}checked{% endif %}>
+            <i class="fas fa-check-circle" style="color:#38a169;"></i> Yes
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="reason_for_modified_audit_opinion_related_to_impairment_of_assets"
+                   data-key="reason_for_modified_audit_opinion_related_to_impairment_of_assets"
+                   class="filing-input" value="No"
+                   {% if values|get_item:"reason_for_modified_audit_opinion_related_to_impairment_of_assets" == no %}checked{% endif %}>
+            <i class="fas fa-times-circle" style="color:#718096;"></i> No
+          </label>
+        </div>
+        <div class="invalid-feedback"></div>
+      </div>
+
+      <div class="fi-field fi-mb">
+        <label class="fi-label">
+          Going concern
+          {% if "reason_for_modified_audit_opinion_related_to_going_concern" in mandatory_fields %}<span class="req">*</span>{% endif %}
+        </label>
+        <div class="radio-card-group">
+          <label class="radio-card">
+            <input type="radio" name="reason_for_modified_audit_opinion_related_to_going_concern"
+                   data-key="reason_for_modified_audit_opinion_related_to_going_concern"
+                   class="filing-input" value="Yes"
+                   {% if values|get_item:"reason_for_modified_audit_opinion_related_to_going_concern" == yes %}checked{% endif %}>
+            <i class="fas fa-check-circle" style="color:#38a169;"></i> Yes
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="reason_for_modified_audit_opinion_related_to_going_concern"
+                   data-key="reason_for_modified_audit_opinion_related_to_going_concern"
+                   class="filing-input" value="No"
+                   {% if values|get_item:"reason_for_modified_audit_opinion_related_to_going_concern" == no %}checked{% endif %}>
+            <i class="fas fa-times-circle" style="color:#718096;"></i> No
+          </label>
+        </div>
+        <div class="invalid-feedback"></div>
+      </div>
+
+      <div class="fi-field fi-mb">
+        <label class="fi-label">
+          Audit of opening balance
+          {% if "reason_for_modified_audit_opinion_related_to_audit_of_opening_balance" in mandatory_fields %}<span class="req">*</span>{% endif %}
+        </label>
+        <div class="radio-card-group">
+          <label class="radio-card">
+            <input type="radio" name="reason_for_modified_audit_opinion_related_to_audit_of_opening_balance"
+                   data-key="reason_for_modified_audit_opinion_related_to_audit_of_opening_balance"
+                   class="filing-input" value="Yes"
+                   {% if values|get_item:"reason_for_modified_audit_opinion_related_to_audit_of_opening_balance" == yes %}checked{% endif %}>
+            <i class="fas fa-check-circle" style="color:#38a169;"></i> Yes
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="reason_for_modified_audit_opinion_related_to_audit_of_opening_balance"
+                   data-key="reason_for_modified_audit_opinion_related_to_audit_of_opening_balance"
+                   class="filing-input" value="No"
+                   {% if values|get_item:"reason_for_modified_audit_opinion_related_to_audit_of_opening_balance" == no %}checked{% endif %}>
+            <i class="fas fa-times-circle" style="color:#718096;"></i> No
+          </label>
+        </div>
+        <div class="invalid-feedback"></div>
+      </div>
+
+      <div class="fi-field fi-mb">
+        <label class="fi-label">
+          Consolidation or equity accounting
+          {% if "reason_for_modified_audit_opinion_related_to_consolidated_or_equity_accounting" in mandatory_fields %}<span class="req">*</span>{% endif %}
+        </label>
+        <div class="radio-card-group">
+          <label class="radio-card">
+            <input type="radio" name="reason_for_modified_audit_opinion_related_to_consolidated_or_equity_accounting"
+                   data-key="reason_for_modified_audit_opinion_related_to_consolidated_or_equity_accounting"
+                   class="filing-input" value="Yes"
+                   {% if values|get_item:"reason_for_modified_audit_opinion_related_to_consolidated_or_equity_accounting" == yes %}checked{% endif %}>
+            <i class="fas fa-check-circle" style="color:#38a169;"></i> Yes
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="reason_for_modified_audit_opinion_related_to_consolidated_or_equity_accounting"
+                   data-key="reason_for_modified_audit_opinion_related_to_consolidated_or_equity_accounting"
+                   class="filing-input" value="No"
+                   {% if values|get_item:"reason_for_modified_audit_opinion_related_to_consolidated_or_equity_accounting" == no %}checked{% endif %}>
+            <i class="fas fa-times-circle" style="color:#718096;"></i> No
+          </label>
+        </div>
+        <div class="invalid-feedback"></div>
+      </div>
+
+      <div class="fi-field">
+        <label class="fi-label">
+          Ongoing investigation or legal cases
+          {% if "reason_for_modified_audit_opinion_related_to_ongoing_investigation_or_legal_cases" in mandatory_fields %}<span class="req">*</span>{% endif %}
+        </label>
+        <div class="radio-card-group">
+          <label class="radio-card">
+            <input type="radio" name="reason_for_modified_audit_opinion_related_to_ongoing_investigation_or_legal_cases"
+                   data-key="reason_for_modified_audit_opinion_related_to_ongoing_investigation_or_legal_cases"
+                   class="filing-input" value="Yes"
+                   {% if values|get_item:"reason_for_modified_audit_opinion_related_to_ongoing_investigation_or_legal_cases" == yes %}checked{% endif %}>
+            <i class="fas fa-check-circle" style="color:#38a169;"></i> Yes
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="reason_for_modified_audit_opinion_related_to_ongoing_investigation_or_legal_cases"
+                   data-key="reason_for_modified_audit_opinion_related_to_ongoing_investigation_or_legal_cases"
+                   class="filing-input" value="No"
+                   {% if values|get_item:"reason_for_modified_audit_opinion_related_to_ongoing_investigation_or_legal_cases" == no %}checked{% endif %}>
+            <i class="fas fa-times-circle" style="color:#718096;"></i> No
+          </label>
+        </div>
+        <div class="invalid-feedback"></div>
+      </div>
+      <div class="fi-field">
+        <label class="fi-label">
+          Others
+          {% if "reason_for_modified_audit_opinion_related_to_others" in mandatory_fields %}<span class="req">*</span>{% endif %}
+        </label>
+        <div class="radio-card-group">
+          <label class="radio-card">
+            <input type="radio" name="reason_for_modified_audit_opinion_related_to_others"
+                   data-key="reason_for_modified_audit_opinion_related_to_others"
+                   class="filing-input" value="Yes"
+                   {% if values|get_item:"reason_for_modified_audit_opinion_related_to_others" == yes %}checked{% endif %}>
+            <i class="fas fa-check-circle" style="color:#38a169;"></i> Yes
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="reason_for_modified_audit_opinion_related_to_others"
+                   data-key="reason_for_modified_audit_opinion_related_to_others"
+                   class="filing-input" value="No"
+                   {% if values|get_item:"reason_for_modified_audit_opinion_related_to_others" == no %}checked{% endif %}>
+            <i class="fas fa-times-circle" style="color:#718096;"></i> No
+          </label>
+        </div>
+        <div class="invalid-feedback"></div>
+      </div>
+
+      {% endwith %}
+    </div>
+  </div>
+
+  <!-- ══ CARD 3: Going Concern & Other Matters ══════════════ -->
+  <div class="fi-section-card">
+    <div class="fi-section-header">
+      <div class="fi-section-icon purple"><i class="fas fa-balance-scale"></i></div>
+      <div class="fi-section-header-text">
+        <h5>Going Concern &amp; Other Matters</h5>
+        <p>Material uncertainty and other information disclosures</p>
+      </div>
+    </div>
+    <div class="fi-section-body">
+
+      <!-- Material Uncertainty -->
+      <div class="fi-field fi-mb">
+        <label class="fi-label">
+          Material uncertainty relating to going concern
+          {% if "whether_there_is_any_material_uncertainty_relating_to_going_concern" in mandatory_fields %}<span class="req">*</span>{% endif %}
+        </label>
+        <div class="radio-card-group">
+          <label class="radio-card">
+            <input type="radio" name="whether_there_is_any_material_uncertainty_relating_to_going_concern"
+                   data-key="whether_there_is_any_material_uncertainty_relating_to_going_concern"
+                   class="filing-input" value="Yes"
+                   {% if values|get_item:"whether_there_is_any_material_uncertainty_relating_to_going_concern" == "Yes" %}checked{% endif %}>
+            <i class="fas fa-check-circle" style="color:#38a169;"></i> Yes
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="whether_there_is_any_material_uncertainty_relating_to_going_concern"
+                   data-key="whether_there_is_any_material_uncertainty_relating_to_going_concern"
+                   class="filing-input" value="No"
+                   {% if values|get_item:"whether_there_is_any_material_uncertainty_relating_to_going_concern" == "No" %}checked{% endif %}>
+            <i class="fas fa-times-circle" style="color:#718096;"></i> No
+          </label>
+        </div>
+        <div class="invalid-feedback"></div>
+      </div>
+
+      <!-- Material Misstatement of Other Information -->
+      <div class="fi-field">
+        <label class="fi-label">
+          Material misstatement of Other Information
+          {% if "did_auditor_conclude_that_there_is_material_misstatement_of_other_information" in mandatory_fields %}<span class="req">*</span>{% endif %}
+        </label>
+        <select name="did_auditor_conclude_that_there_is_material_misstatement_of_other_information"
+                data-key="did_auditor_conclude_that_there_is_material_misstatement_of_other_information"
+                class="fi-select filing-input form-control" style="max-width:360px;">
+          <option value="">-- Select --</option>
+          <option value="Yes" {% if values|get_item:"did_auditor_conclude_that_there_is_material_misstatement_of_other_information" == "Yes" %}selected{% endif %}>Yes</option>
+          <option value="No"  {% if values|get_item:"did_auditor_conclude_that_there_is_material_misstatement_of_other_information" == "No"  %}selected{% endif %}>No</option>
+          <option value="Unable to conclude" {% if values|get_item:"did_auditor_conclude_that_there_is_material_misstatement_of_other_information" == "Unable to conclude" %}selected{% endif %}>Unable to conclude</option>
+        </select>
+        <div class="invalid-feedback"></div>
+      </div>
+      <div class="fi-field">
+        <label class="fi-label">
+          Whether in auditors' opinion, accounting and other records required are properly kept in accordance with Companies Act
+          {% if "whether_in_auditors_opinion_accounting_and_other_records_required_are_properly_kept_in_accordance_wi" in mandatory_fields %}<span class="req">*</span>{% endif %}
+        </label>
+        <select name="whether_in_auditors_opinion_accounting_and_other_records_required_are_properly_kept_in_accordance_wi"
+                data-key="whether_in_auditors_opinion_accounting_and_other_records_required_are_properly_kept_in_accordance_wi"
+                class="fi-select filing-input form-control" style="max-width:360px;">
+          <option value="">-- Select --</option>
+          <option value="Yes" {% if values|get_item:"whether_in_auditors_opinion_accounting_and_other_records_required_are_properly_kept_in_accordance_wi" == "Yes" %}selected{% endif %}>Yes</option>
+          <option value="No"  {% if values|get_item:"whether_in_auditors_opinion_accounting_and_other_records_required_are_properly_kept_in_accordance_wi" == "No"  %}selected{% endif %}>No</option>
+          <option value="Unable to conclude" {% if values|get_item:"whether_in_auditors_opinion_accounting_and_other_records_required_are_properly_kept_in_accordance_wi" == "Unable to conclude" %}selected{% endif %}>Unable to conclude</option>
+        </select>
+        <div class="invalid-feedback"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══ CARD 4: Key Audit Matters ══════════════════════════ -->
+  <div class="fi-section-card">
+    <div class="fi-section-header">
+      <div class="fi-section-icon teal"><i class="fas fa-search"></i></div>
+      <div class="fi-section-header-text">
+        <h5>Disclosures on Key Audit Matters</h5>
+        <p>Key audit matters identified in the independent auditors' report</p>
+      </div>
+    </div>
+    <div class="fi-section-body">
+
+      <div class="fi-grid-2 fi-mb">
+        <div class="fi-field">
+          <label class="fi-label">KAM – Valuation of receivables</label>
+          <input type="text"
+                 name="key_audit_matters_valuation_of_receivables_and_other_financial_instruments"
+                 data-key="key_audit_matters_valuation_of_receivables_and_other_financial_instruments"
+                 class="fi-input filing-input form-control"
+                 value="{{ values|get_item:'key_audit_matters_valuation_of_receivables_and_other_financial_instruments'|default:'' }}"
+                 placeholder="Describe or leave blank if N/A">
+          <div class="invalid-feedback"></div>
+        </div>
+        <div class="fi-field">
+          <label class="fi-label">KAM – Impairment of goodwill &amp; intangibles</label>
+          <input type="text"
+                 name="key_audit_matters_impairment_of_goodwill_and_other_intangible_assets"
+                 data-key="key_audit_matters_impairment_of_goodwill_and_other_intangible_assets"
+                 class="fi-input filing-input form-control"
+                 value="{{ values|get_item:'key_audit_matters_impairment_of_goodwill_and_other_intangible_assets'|default:'' }}"
+                 placeholder="Describe or leave blank if N/A">
+          <div class="invalid-feedback"></div>
+        </div>
+      </div>
+
+      <div class="fi-grid-2 fi-mb">
+        <div class="fi-field">
+          <label class="fi-label">KAM – Investment property</label>
+          <input type="text"
+                 name="key_audit_matters_valuation_of_investment_property"
+                 data-key="key_audit_matters_valuation_of_investment_property"
+                 class="fi-input filing-input form-control"
+                 value="{{ values|get_item:'key_audit_matters_valuation_of_investment_property'|default:'' }}"
+                 placeholder="Describe or leave blank if N/A">
+          <div class="invalid-feedback"></div>
+        </div>
+        <div class="fi-field">
+          <label class="fi-label">KAM – Property, plant &amp; equipment</label>
+          <input type="text"
+                 name="key_audit_matters_valuation_of_property_plant_and_equipment"
+                 data-key="key_audit_matters_valuation_of_property_plant_and_equipment"
+                 class="fi-input filing-input form-control"
+                 value="{{ values|get_item:'key_audit_matters_valuation_of_property_plant_and_equipment'|default:'' }}"
+                 placeholder="Describe or leave blank if N/A">
+          <div class="invalid-feedback"></div>
+        </div>
+      </div>
+
+      <div class="fi-grid-2">
+        <div class="fi-field">
+          <label class="fi-label">KAM – Revenue recognition</label>
+          <input type="text"
+                 name="key_audit_matters_revenue_recognition"
+                 data-key="key_audit_matters_revenue_recognition"
+                 class="fi-input filing-input form-control"
+                 value="{{ values|get_item:'key_audit_matters_revenue_recognition'|default:'' }}"
+                 placeholder="Describe or leave blank if N/A">
+          <div class="invalid-feedback"></div>
+        </div>
+        <div class="fi-field">
+          <label class="fi-label">KAM – Others</label>
+          <input type="text"
+                 name="key_audit_matters_others"
+                 data-key="key_audit_matters_others"
+                 class="fi-input filing-input form-control"
+                 value="{{ values|get_item:'key_audit_matters_others'|default:'' }}"
+                 placeholder="Describe or leave blank if N/A">
+          <div class="invalid-feedback"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>

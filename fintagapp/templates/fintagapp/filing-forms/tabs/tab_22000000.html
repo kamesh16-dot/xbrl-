@@ -1,0 +1,832 @@
+{% load dict_extras %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --border: #e2e5ea;
+    --border-light: #eceef2;
+    --text-primary: #1a1d23;
+    --text-secondary: #6b7280;
+    --text-muted: #9ca3af;
+    --blue: #3b6fd4;
+    --blue-light: #eef3fc;
+    --blue-mid: #dbe7f8;
+    --teal: #0ea5a0;
+    --teal-light: #e6f7f7;
+    --green: #16a34a;
+    --green-light: #f0fdf4;
+    --amber: #d97706;
+    --amber-light: #fffbeb;
+    --red: #dc2626;
+    --purple: #7c3aed;
+    --purple-light: #f5f3ff;
+    --row-hover: #f8f9fb;
+    --header-bg: #f0f2f6;
+    --section-bg: #f7f8fa;
+    --radius: 10px;
+    --font: 'IBM Plex Sans', sans-serif;
+    --mono: 'IBM Plex Mono', monospace;
+  }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text-primary);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .form-panel {
+    max-width: 1400px;
+    margin: 24px auto;
+    padding: 0 16px 48px;
+  }
+
+  /* ─── Page Header ─── */
+  .page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 0 16px;
+    border-bottom: 2px solid var(--border);
+    margin-bottom: 24px;
+  }
+  .page-header h2 {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text-primary);
+    letter-spacing: -0.3px;
+  }
+  .page-header .subtitle {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+
+  /* ─── Section Card ─── */
+  .section-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.04);
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    background: var(--section-bg);
+    border-bottom: 1px solid var(--border);
+  }
+  .section-header .section-icon {
+    width: 26px; height: 26px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .5px;
+    flex-shrink: 0;
+  }
+  .section-icon.income   { background: var(--blue-light);   color: var(--blue); }
+  .section-icon.expense  { background: #fff1f2;              color: #e11d48; }
+  .section-icon.result   { background: var(--green-light);   color: var(--green); }
+  .section-icon.attrib   { background: var(--purple-light);  color: var(--purple); }
+
+  .section-header h3 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    letter-spacing: -.1px;
+  }
+
+  /* ─── Table ─── */
+  .fin-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .fin-table thead tr { background: var(--header-bg); }
+  .fin-table thead th {
+    padding: 9px 12px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .fin-table thead th:first-child { text-align: left; padding-left: 16px; }
+  .fin-table thead th.note-col    { text-align: center; width: 70px; }
+  .fin-table thead th.num-col     { text-align: right; width: 130px; }
+
+  .col-group-header { text-align: center !important; padding-bottom: 4px !important; }
+  .col-group-header.blue { color: var(--blue) !important; }
+  .col-group-header.teal { color: var(--teal) !important; }
+  .sub-header {
+    font-size: 9px !important;
+    font-weight: 400 !important;
+    color: var(--text-muted) !important;
+    letter-spacing: .4px !important;
+  }
+
+  /* ─── Data rows ─── */
+  .fin-table tbody tr.data-row {
+    border-bottom: 1px solid var(--border-light);
+    transition: background .12s;
+  }
+  .fin-table tbody tr.data-row:hover { background: var(--row-hover); }
+  .fin-table tbody td { padding: 0; vertical-align: middle; }
+
+  /* Line item cell */
+  .line-item-cell {
+    padding: 10px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    min-height: 44px;
+  }
+  .line-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    color: var(--text-primary);
+  }
+  .info-btn {
+    flex-shrink: 0;
+    width: 18px; height: 18px;
+    background: var(--blue-light);
+    border: 1px solid var(--blue-mid);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px;
+    color: var(--blue);
+    cursor: pointer;
+    text-decoration: none;
+    transition: all .15s;
+    padding: 0;
+  }
+  .info-btn:hover { background: var(--blue); color: #fff; border-color: var(--blue); }
+
+  /* Company label inline input */
+  .label-input {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+    font-size: 11px;
+    color: var(--text-secondary);
+    background: transparent;
+    border: none;
+    border-bottom: 1px dashed var(--border);
+    padding: 2px 0;
+    outline: none;
+    font-family: var(--font);
+    transition: border-color .15s;
+  }
+  .label-input::placeholder { color: var(--text-muted); font-style: italic; }
+  .label-input:focus  { border-bottom-color: var(--blue); }
+  .label-input:hover  { border-bottom-color: var(--text-muted); }
+
+  /* Note cell */
+  .fin-table tbody td.note-td { text-align: center; padding: 10px 8px; }
+  .note-input {
+    width: 56px !important;
+    text-align: center;
+    font-size: 12px;
+    color: var(--blue);
+    font-weight: 500;
+    padding: 4px 6px !important;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    background: transparent;
+    transition: all .15s;
+    cursor: pointer;
+    font-family: var(--font);
+  }
+  .note-input:hover  { background: var(--blue-light); border-color: var(--blue-mid); }
+  .note-input:focus  { background: #fff; border-color: var(--blue); outline: none; box-shadow: 0 0 0 3px rgba(59,111,212,.1); }
+  .note-input::placeholder { color: var(--text-muted); font-size: 11px; }
+
+  /* Number cell */
+  .fin-table tbody td.num-td { padding: 6px 8px; text-align: right; }
+  .num-input {
+    width: 100%;
+    text-align: right;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--text-primary);
+    padding: 6px 10px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    transition: all .15s;
+  }
+  .num-input:hover  { background: var(--row-hover); border-color: var(--border); }
+  .num-input:focus  { background: #fff; border-color: var(--blue); outline: none; box-shadow: 0 0 0 3px rgba(59,111,212,.1); }
+  .num-input::placeholder { color: var(--text-muted); font-size: 12px; }
+
+  /* Expense field — subtle red tint on focus */
+  .expense-input:focus { border-color: #e11d48; box-shadow: 0 0 0 3px rgba(225,29,72,.08); }
+
+  /* ─── Sub-section divider row ─── */
+  .fin-table tbody tr.sub-section-row td {
+    padding: 8px 16px 4px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+    background: var(--section-bg);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border-light);
+  }
+
+  /* ─── Calculated / Total rows ─── */
+  .fin-table tbody tr.calc-row td { padding: 0; }
+
+  .fin-table tbody tr.pbt-row   { background: var(--blue-light);   border-top: 2px solid var(--blue-mid);   border-bottom: 2px solid var(--blue-mid); }
+  .fin-table tbody tr.net-row   { background: var(--green-light);  border-top: 2px solid #bbf7d0;           border-bottom: 2px solid #bbf7d0; }
+
+  .total-label {
+    padding: 11px 16px;
+    font-size: 12.5px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .total-label-row { display: flex; align-items: center; gap: 8px; }
+  .total-label .formula-hint {
+    font-size: 10.5px;
+    font-weight: 400;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .calc-icon {
+    width: 20px; height: 20px;
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px;
+    flex-shrink: 0;
+  }
+
+  .pbt-row .total-label  { color: var(--blue); }
+  .pbt-row .calc-icon    { background: var(--blue-mid); color: var(--blue); }
+  .net-row .total-label  { color: var(--green); }
+  .net-row .calc-icon    { background: #bbf7d0; color: var(--green); }
+
+  .calc-input {
+    width: 100%;
+    text-align: right;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 11px 10px;
+    border: none;
+    background: transparent;
+    cursor: not-allowed;
+    color: inherit;
+  }
+  .pbt-row .calc-input { color: var(--blue); }
+  .net-row .calc-input { color: var(--green); }
+  .calc-input:focus { outline: none; }
+
+  /* ─── Mandatory star ─── */
+  .req { color: var(--red); margin-left: 2px; }
+
+  /* ─── Calculated updated animation ─── */
+  .calculated-updated { animation: highlightCalc 1s ease-out; }
+  @keyframes highlightCalc {
+    0%   { background-color: #bbf7d0 !important; }
+    100% { background-color: transparent !important; }
+  }
+
+  .negative-value { color: var(--red); }
+
+  /* ─── Scrollable ─── */
+  .table-scroll { overflow-x: auto; }
+
+  @media (max-width: 900px) {
+    .num-col { width: 100px; }
+    .num-input, .calc-input { font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="form-panel">
+
+  <div class="page-header">
+    <div>
+      <h2>Income Statement</h2>
+      <div class="subtitle">By Nature of Expense</div>
+    </div>
+  </div>
+
+  <form id="income-statement-form">
+
+  <!-- ══════════════════════════════════════════════
+       INCOME
+  ═══════════════════════════════════════════════ -->
+  <div class="section-card">
+    <div class="section-header">
+      <span class="section-icon income">I</span>
+      <h3>Income</h3>
+    </div>
+    <div class="table-scroll">
+    <table class="fin-table">
+      <thead>
+        <tr>
+          <th style="min-width:260px">Line Item</th>
+          <th class="note-col">Note</th>
+          {% if nature == 'consolidated' %}
+          <th class="num-col col-group-header blue">GROUP<br><span class="sub-header">Current</span></th>
+          <th class="num-col col-group-header blue">GROUP<br><span class="sub-header">Prior</span></th>
+          {% endif %}
+          <th class="num-col col-group-header teal">COMPANY<br><span class="sub-header">Current</span></th>
+          <th class="num-col col-group-header teal">COMPANY<br><span class="sub-header">Prior</span></th>
+        </tr>
+      </thead>
+      <tbody>
+
+        <!-- Revenue -->
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">
+                Revenue{% if "revenue_group_current" in mandatory_fields %}<span class="req">*</span>{% endif %}
+                <button type="button" class="info-btn" onclick="navigateToRevenueDisclosure()" title="View detailed revenue breakdown"><i class="fas fa-info"></i></button>
+              </span>
+              <input type="text" name="revenue_company_label" data-key="revenue_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'revenue_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="note-td"><input type="text" name="revenue_note" data-key="revenue_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'revenue_note'|default:'' }}">
+          <button type="button"
+              class="btn btn-sm btn-outline-primary footnote-btn"
+              data-key="revenue_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="revenue_group_current" data-key="revenue_group_current" class="num-input filing-input numeric-input" placeholder="0" value="{{ values|get_item:'revenue_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="revenue_group_prev" data-key="revenue_group_prev" class="num-input filing-input numeric-input" placeholder="0" value="{{ values|get_item:'revenue_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="revenue_company_current" data-key="revenue_company_current" class="num-input filing-input numeric-input" placeholder="0" value="{{ values|get_item:'revenue_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="revenue_company_prev" data-key="revenue_company_prev" class="num-input filing-input numeric-input" placeholder="0" value="{{ values|get_item:'revenue_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Other income -->
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">
+                Other income
+                <button type="button" class="info-btn" onclick="navigateToOtherIncomeDisclosure()" title="View detailed other income breakdown"><i class="fas fa-info"></i></button>
+              </span>
+              <input type="text" name="other_income_company_label" data-key="other_income_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'other_income_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="note-td"><input type="text" name="other_income_note" data-key="other_income_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'other_income_note'|default:'' }}">
+          <button type="button"
+              class="btn btn-sm btn-outline-primary footnote-btn"
+              data-key="other_income_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="other_income_group_current" data-key="other_income_group_current" class="num-input filing-input numeric-input" placeholder="0" value="{{ values|get_item:'other_income_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="other_income_group_prev" data-key="other_income_group_prev" class="num-input filing-input numeric-input" placeholder="0" value="{{ values|get_item:'other_income_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="other_income_company_current" data-key="other_income_company_current" class="num-input filing-input numeric-input" placeholder="0" value="{{ values|get_item:'other_income_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="other_income_company_prev" data-key="other_income_company_prev" class="num-input filing-input numeric-input" placeholder="0" value="{{ values|get_item:'other_income_company_prev'|default:'' }}"></td>
+        </tr>
+
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       EXPENSES
+  ═══════════════════════════════════════════════ -->
+  <div class="section-card">
+    <div class="section-header">
+      <span class="section-icon expense">E</span>
+      <h3>Expenses</h3>
+    </div>
+    <div class="table-scroll">
+    <table class="fin-table">
+      <thead>
+        <tr>
+          <th style="min-width:260px">Line Item</th>
+          <th class="note-col">Note</th>
+          {% if nature == 'consolidated' %}
+          <th class="num-col col-group-header blue">GROUP<br><span class="sub-header">Current</span></th>
+          <th class="num-col col-group-header blue">GROUP<br><span class="sub-header">Prior</span></th>
+          {% endif %}
+          <th class="num-col col-group-header teal">COMPANY<br><span class="sub-header">Current</span></th>
+          <th class="num-col col-group-header teal">COMPANY<br><span class="sub-header">Prior</span></th>
+        </tr>
+      </thead>
+      <tbody>
+
+        <!-- Employee benefits expense -->
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Employee benefits expense</span>
+              <input type="text" name="employee_benefits_expense_company_label" data-key="employee_benefits_expense_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'employee_benefits_expense_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="note-td"><input type="text" name="employee_benefits_expense_note" data-key="employee_benefits_expense_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'employee_benefits_expense_note'|default:'' }}">
+          <button type="button"
+              class="btn btn-sm btn-outline-primary footnote-btn"
+              data-key="employee_benefits_expense_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="employee_benefits_expense_group_current" data-key="employee_benefits_expense_group_current" class="num-input filing-input numeric-input expense-field expense-input" placeholder="0" value="{{ values|get_item:'employee_benefits_expense_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="employee_benefits_expense_group_prev" data-key="employee_benefits_expense_group_prev" class="num-input filing-input numeric-input expense-field expense-input" placeholder="0" value="{{ values|get_item:'employee_benefits_expense_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="employee_benefits_expense_company_current" data-key="employee_benefits_expense_company_current" class="num-input filing-input numeric-input expense-field expense-input" placeholder="0" value="{{ values|get_item:'employee_benefits_expense_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="employee_benefits_expense_company_prev" data-key="employee_benefits_expense_company_prev" class="num-input filing-input numeric-input expense-field expense-input" placeholder="0" value="{{ values|get_item:'employee_benefits_expense_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Depreciation expense -->
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Depreciation expense</span>
+              <input type="text" name="depreciation_expense_company_label" data-key="depreciation_expense_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'depreciation_expense_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="note-td"><input type="text" name="depreciation_expense_note" data-key="depreciation_expense_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'depreciation_expense_note'|default:'' }}">
+          <button type="button"
+              class="btn btn-sm btn-outline-primary footnote-btn"
+              data-key="depreciation_expense_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="depreciation_expense_group_current" data-key="depreciation_expense_group_current" class="num-input filing-input numeric-input expense-field expense-input" placeholder="0" value="{{ values|get_item:'depreciation_expense_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="depreciation_expense_group_prev" data-key="depreciation_expense_group_prev" class="num-input filing-input numeric-input expense-field expense-input" placeholder="0" value="{{ values|get_item:'depreciation_expense_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="depreciation_expense_company_current" data-key="depreciation_expense_company_current" class="num-input filing-input numeric-input expense-field expense-input" placeholder="0" value="{{ values|get_item:'depreciation_expense_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="depreciation_expense_company_prev" data-key="depreciation_expense_company_prev" class="num-input filing-input numeric-input expense-field expense-input" placeholder="0" value="{{ values|get_item:'depreciation_expense_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Amortisation expense -->
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Amortisation expense</span>
+              <input type="text" name="amortisation_expense_company_label" data-key="amortisation_expense_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'amortisation_expense_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="note-td"><input type="text" name="amortisation_expense_note" data-key="amortisation_expense_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'amortisation_expense_note'|default:'' }}">
+          <button type="button"
+              class="btn btn-sm btn-outline-primary footnote-btn"
+              data-key="amortisation_expense_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="amortisation_expense_group_current" data-key="amortisation_expense_group_current" class="num-input filing-input numeric-input expense-field expense-input" placeholder="0" value="{{ values|get_item:'amortisation_expense_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="amortisation_expense_group_prev" data-key="amortisation_expense_group_prev" class="num-input filing-input numeric-input expense-field expense-input" placeholder="0" value="{{ values|get_item:'amortisation_expense_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="amortisation_expense_company_current" data-key="amortisation_expense_company_current" class="num-input filing-input numeric-input expense-field expense-input" placeholder="0" value="{{ values|get_item:'amortisation_expense_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="amortisation_expense_company_prev" data-key="amortisation_expense_company_prev" class="num-input filing-input numeric-input expense-field expense-input" placeholder="0" value="{{ values|get_item:'amortisation_expense_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Repairs and maintenance expense -->
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Repairs and maintenance expense</span>
+              <input type="text" name="repairs_and_maintenance_expense_company_label" data-key="repairs_and_maintenance_expense_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'repairs_and_maintenance_expense_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="note-td"><input type="text" name="repairs_and_maintenance_expense_note" data-key="repairs_and_maintenance_expense_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'repairs_and_maintenance_expense_note'|default:'' }}">
+          <button type="button"
+              class="btn btn-sm btn-outline-primary footnote-btn"
+              data-key="repairs_and_maintenance_expense_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="repairs_and_maintenance_expense_group_current" data-key="repairs_and_maintenance_expense_group_current" class="num-input filing-input numeric-input expense-field expense-input" placeholder="0" value="{{ values|get_item:'repairs_and_maintenance_expense_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="repairs_and_maintenance_expense_group_prev" data-key="repairs_and_maintenance_expense_group_prev" class="num-input filing-input numeric-input expense-field expense-input" placeholder="0" value="{{ values|get_item:'repairs_and_maintenance_expense_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="repairs_and_maintenance_expense_company_current" data-key="repairs_and_maintenance_expense_company_current" class="num-input filing-input numeric-input expense-field expense-input" placeholder="0" value="{{ values|get_item:'repairs_and_maintenance_expense_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="repairs_and_maintenance_expense_company_prev" data-key="repairs_and_maintenance_expense_company_prev" class="num-input filing-input numeric-input expense-field expense-input" placeholder="0" value="{{ values|get_item:'repairs_and_maintenance_expense_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Sales and marketing expense -->
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Sales and marketing expense</span>
+              <input type="text" name="sales_and_marketing_expense_company_label" data-key="sales_and_marketing_expense_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'sales_and_marketing_expense_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="note-td"><input type="text" name="sales_and_marketing_expense_note" data-key="sales_and_marketing_expense_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'sales_and_marketing_expense_note'|default:'' }}">
+          <button type="button"
+              class="btn btn-sm btn-outline-primary footnote-btn"
+              data-key="sales_and_marketing_expense_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="sales_and_marketing_expense_group_current" data-key="sales_and_marketing_expense_group_current" class="num-input filing-input numeric-input expense-field expense-input" placeholder="0" value="{{ values|get_item:'sales_and_marketing_expense_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="sales_and_marketing_expense_group_prev" data-key="sales_and_marketing_expense_group_prev" class="num-input filing-input numeric-input expense-field expense-input" placeholder="0" value="{{ values|get_item:'sales_and_marketing_expense_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="sales_and_marketing_expense_company_current" data-key="sales_and_marketing_expense_company_current" class="num-input filing-input numeric-input expense-field expense-input" placeholder="0" value="{{ values|get_item:'sales_and_marketing_expense_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="sales_and_marketing_expense_company_prev" data-key="sales_and_marketing_expense_company_prev" class="num-input filing-input numeric-input expense-field expense-input" placeholder="0" value="{{ values|get_item:'sales_and_marketing_expense_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Other expenses -->
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Other expenses</span>
+              <input type="text" name="other_expenses_company_label" data-key="other_expenses_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'other_expenses_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="note-td"><input type="text" name="other_expenses_note" data-key="other_expenses_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'other_expenses_note'|default:'' }}">
+          <button type="button"
+              class="btn btn-sm btn-outline-primary footnote-btn"
+              data-key="other_expenses_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="other_expenses_group_current" data-key="other_expenses_group_current" class="num-input filing-input numeric-input expense-field expense-input" placeholder="0" value="{{ values|get_item:'other_expenses_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="other_expenses_group_prev" data-key="other_expenses_group_prev" class="num-input filing-input numeric-input expense-field expense-input" placeholder="0" value="{{ values|get_item:'other_expenses_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="other_expenses_company_current" data-key="other_expenses_company_current" class="num-input filing-input numeric-input expense-field expense-input" placeholder="0" value="{{ values|get_item:'other_expenses_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="other_expenses_company_prev" data-key="other_expenses_company_prev" class="num-input filing-input numeric-input expense-field expense-input" placeholder="0" value="{{ values|get_item:'other_expenses_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Other gains (losses) -->
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Other gains (losses)</span>
+              <input type="text" name="other_gains_company_label" data-key="other_gains_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'other_gains_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="note-td"><input type="text" name="other_gains_note" data-key="other_gains_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'other_gains_note'|default:'' }}">
+          <button type="button"
+              class="btn btn-sm btn-outline-primary footnote-btn"
+              data-key="other_gains_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="other_gains_group_current" data-key="other_gains_group_current" class="num-input filing-input numeric-input expense-field expense-input" placeholder="0" value="{{ values|get_item:'other_gains_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="other_gains_group_prev" data-key="other_gains_group_prev" class="num-input filing-input numeric-input expense-field expense-input" placeholder="0" value="{{ values|get_item:'other_gains_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="other_gains_company_current" data-key="other_gains_company_current" class="num-input filing-input numeric-input expense-field expense-input" placeholder="0" value="{{ values|get_item:'other_gains_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="other_gains_company_prev" data-key="other_gains_company_prev" class="num-input filing-input numeric-input expense-field expense-input" placeholder="0" value="{{ values|get_item:'other_gains_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Finance costs -->
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Finance costs — (net)</span>
+              <input type="text" name="finance_costs_company_label" data-key="finance_costs_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'finance_costs_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="note-td"><input type="text" name="finance_costs_note" data-key="finance_costs_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'finance_costs_note'|default:'' }}">
+          <button type="button"
+              class="btn btn-sm btn-outline-primary footnote-btn"
+              data-key="finance_costs_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="finance_costs_group_current" data-key="finance_costs_group_current" class="num-input filing-input numeric-input expense-field expense-input" placeholder="0" value="{{ values|get_item:'finance_costs_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="finance_costs_group_prev" data-key="finance_costs_group_prev" class="num-input filing-input numeric-input expense-field expense-input" placeholder="0" value="{{ values|get_item:'finance_costs_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="finance_costs_company_current" data-key="finance_costs_company_current" class="num-input filing-input numeric-input expense-field expense-input" placeholder="0" value="{{ values|get_item:'finance_costs_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="finance_costs_company_prev" data-key="finance_costs_company_prev" class="num-input filing-input numeric-input expense-field expense-input" placeholder="0" value="{{ values|get_item:'finance_costs_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Share of profit of associates -->
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Share of profit (loss) of associates and joint ventures accounted for using equity method</span>
+              <input type="text" name="share_of_profit_of_associates_company_label" data-key="share_of_profit_of_associates_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'share_of_profit_of_associates_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="note-td"><input type="text" name="share_of_profit_of_associates_note" data-key="share_of_profit_of_associates_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'share_of_profit_of_associates_note'|default:'' }}">
+          <button type="button"
+              class="btn btn-sm btn-outline-primary footnote-btn"
+              data-key="share_of_profit_of_associates_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="share_of_profit_of_associates_group_current" data-key="share_of_profit_of_associates_group_current" class="num-input filing-input numeric-input expense-field expense-input" placeholder="0" value="{{ values|get_item:'share_of_profit_of_associates_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="share_of_profit_of_associates_group_prev" data-key="share_of_profit_of_associates_group_prev" class="num-input filing-input numeric-input expense-field expense-input" placeholder="0" value="{{ values|get_item:'share_of_profit_of_associates_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="share_of_profit_of_associates_company_current" data-key="share_of_profit_of_associates_company_current" class="num-input filing-input numeric-input expense-field expense-input" placeholder="0" value="{{ values|get_item:'share_of_profit_of_associates_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="share_of_profit_of_associates_company_prev" data-key="share_of_profit_of_associates_company_prev" class="num-input filing-input numeric-input expense-field expense-input" placeholder="0" value="{{ values|get_item:'share_of_profit_of_associates_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- CALCULATED: Profit Before Tax -->
+        <tr class="calc-row pbt-row">
+          <td>
+            <div class="total-label">
+              <div class="total-label-row">
+                <span class="calc-icon"><i class="fas fa-equals"></i></span>
+                Profit (loss) before taxation from continuing operations
+                {% if "profit_before_taxation_from_continuing_operations_group_current" in mandatory_fields %}<span class="text-danger">*</span>{% endif %}
+              </div>
+              <span class="formula-hint">= Revenue + Other Income − Expenses</span>
+            </div>
+          </td>
+          <td class="note-td"><input type="text" name="profit_before_taxation_from_continuing_operations_note" data-key="profit_before_taxation_from_continuing_operations_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'profit_before_taxation_from_continuing_operations_note'|default:'' }}"></td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="profit_before_taxation_from_continuing_operations_group_current" data-key="profit_before_taxation_from_continuing_operations_group_current" class="calc-input filing-input numeric-input calculated-field" placeholder="0" readonly data-calculation="true" value="{{ values|get_item:'profit_before_taxation_from_continuing_operations_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="profit_before_taxation_from_continuing_operations_group_prev" data-key="profit_before_taxation_from_continuing_operations_group_prev" class="calc-input filing-input numeric-input calculated-field" placeholder="0" readonly data-calculation="true" value="{{ values|get_item:'profit_before_taxation_from_continuing_operations_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="profit_before_taxation_from_continuing_operations_company_current" data-key="profit_before_taxation_from_continuing_operations_company_current" class="calc-input filing-input numeric-input calculated-field" placeholder="0" readonly data-calculation="true" value="{{ values|get_item:'profit_before_taxation_from_continuing_operations_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="profit_before_taxation_from_continuing_operations_company_prev" data-key="profit_before_taxation_from_continuing_operations_company_prev" class="calc-input filing-input numeric-input calculated-field" placeholder="0" readonly data-calculation="true" value="{{ values|get_item:'profit_before_taxation_from_continuing_operations_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Sub-section: Post-tax adjustments -->
+        <tr class="sub-section-row"><td colspan="6">Post-Tax Adjustments</td></tr>
+
+        <!-- Income tax (expense) benefit -->
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Income tax (expense) benefit</span>
+              {% if "income_tax_benefit_group_current" in mandatory_fields %}<span class="text-danger">*</span>{% endif %}
+              <input type="text" name="income_tax_benefit_company_label" data-key="income_tax_benefit_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'income_tax_benefit_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="note-td"><input type="text" name="income_tax_benefit_note" data-key="income_tax_benefit_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'income_tax_benefit_note'|default:'' }}">
+          <button type="button"
+              class="btn btn-sm btn-outline-primary footnote-btn"
+              data-key="income_tax_benefit_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="income_tax_benefit_group_current" data-key="income_tax_benefit_group_current" class="num-input filing-input numeric-input" placeholder="0" value="{{ values|get_item:'income_tax_benefit_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="income_tax_benefit_group_prev" data-key="income_tax_benefit_group_prev" class="num-input filing-input numeric-input" placeholder="0" value="{{ values|get_item:'income_tax_benefit_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="income_tax_benefit_company_current" data-key="income_tax_benefit_company_current" class="num-input filing-input numeric-input" placeholder="0" value="{{ values|get_item:'income_tax_benefit_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="income_tax_benefit_company_prev" data-key="income_tax_benefit_company_prev" class="num-input filing-input numeric-input" placeholder="0" value="{{ values|get_item:'income_tax_benefit_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Profit from discontinued operations -->
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Profit (loss) from discontinued operations, net of taxation</span>
+              <input type="text" name="profit_from_discontinued_operations_company_label" data-key="profit_from_discontinued_operations_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'profit_from_discontinued_operations_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="note-td"><input type="text" name="profit_from_discontinued_operations_note" data-key="profit_from_discontinued_operations_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'profit_from_discontinued_operations_note'|default:'' }}">
+          <button type="button"
+              class="btn btn-sm btn-outline-primary footnote-btn"
+              data-key="profit_from_discontinued_operations_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="profit_from_discontinued_operations_group_current" data-key="profit_from_discontinued_operations_group_current" class="num-input filing-input numeric-input" placeholder="0" value="{{ values|get_item:'profit_from_discontinued_operations_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="profit_from_discontinued_operations_group_prev" data-key="profit_from_discontinued_operations_group_prev" class="num-input filing-input numeric-input" placeholder="0" value="{{ values|get_item:'profit_from_discontinued_operations_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="profit_from_discontinued_operations_company_current" data-key="profit_from_discontinued_operations_company_current" class="num-input filing-input numeric-input" placeholder="0" value="{{ values|get_item:'profit_from_discontinued_operations_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="profit_from_discontinued_operations_company_prev" data-key="profit_from_discontinued_operations_company_prev" class="num-input filing-input numeric-input" placeholder="0" value="{{ values|get_item:'profit_from_discontinued_operations_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- CALCULATED: Total Profit Net of Tax -->
+        <tr class="calc-row net-row">
+          <td>
+            <div class="total-label">
+              <div class="total-label-row">
+                <span class="calc-icon"><i class="fas fa-equals"></i></span>
+                Total profit (loss), net of taxation for the year
+              </div>
+              <span class="formula-hint">= Profit Before Tax + Income Tax Benefit/Expense</span>
+            </div>
+          </td>
+          <td class="note-td"><input type="text" name="total_profit_net_of_taxation_for_the_year_note" data-key="total_profit_net_of_taxation_for_the_year_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'total_profit_net_of_taxation_for_the_year_note'|default:'' }}"></td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="total_profit_net_of_taxation_for_the_year_group_current" data-key="total_profit_net_of_taxation_for_the_year_group_current" class="calc-input filing-input numeric-input calculated-field" placeholder="0" readonly data-calculation="true" value="{{ values|get_item:'total_profit_net_of_taxation_for_the_year_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="total_profit_net_of_taxation_for_the_year_group_prev" data-key="total_profit_net_of_taxation_for_the_year_group_prev" class="calc-input filing-input numeric-input calculated-field" placeholder="0" readonly data-calculation="true" value="{{ values|get_item:'total_profit_net_of_taxation_for_the_year_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="total_profit_net_of_taxation_for_the_year_company_current" data-key="total_profit_net_of_taxation_for_the_year_company_current" class="calc-input filing-input numeric-input calculated-field" placeholder="0" readonly data-calculation="true" value="{{ values|get_item:'total_profit_net_of_taxation_for_the_year_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="total_profit_net_of_taxation_for_the_year_company_prev" data-key="total_profit_net_of_taxation_for_the_year_company_prev" class="calc-input filing-input numeric-input calculated-field" placeholder="0" readonly data-calculation="true" value="{{ values|get_item:'total_profit_net_of_taxation_for_the_year_company_prev'|default:'' }}"></td>
+        </tr>
+
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       PROFIT ATTRIBUTABLE
+  ═══════════════════════════════════════════════ -->
+  <div class="section-card">
+    <div class="section-header">
+      <span class="section-icon attrib">P</span>
+      <h3>Profit (loss), Attributable</h3>
+    </div>
+    <div class="table-scroll">
+    <table class="fin-table">
+      <thead>
+        <tr>
+          <th style="min-width:260px">Line Item</th>
+          <th class="note-col">Note</th>
+          {% if nature == 'consolidated' %}
+          <th class="num-col col-group-header blue">GROUP<br><span class="sub-header">Current</span></th>
+          <th class="num-col col-group-header blue">GROUP<br><span class="sub-header">Prior</span></th>
+          {% endif %}
+          <th class="num-col col-group-header teal">COMPANY<br><span class="sub-header">Current</span></th>
+          <th class="num-col col-group-header teal">COMPANY<br><span class="sub-header">Prior</span></th>
+        </tr>
+      </thead>
+      <tbody>
+
+        <!-- Attributable to owners -->
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Attributable to owners of company</span>
+              <input type="text" name="attributable_to_owners_of_company_company_label" data-key="attributable_to_owners_of_company_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'attributable_to_owners_of_company_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="note-td"><input type="text" name="attributable_to_owners_of_company_note" data-key="attributable_to_owners_of_company_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'attributable_to_owners_of_company_note'|default:'' }}">
+          <button type="button"
+              class="btn btn-sm btn-outline-primary footnote-btn"
+              data-key="attributable_to_owners_of_company_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="attributable_to_owners_of_company_group_current" data-key="attributable_to_owners_of_company_group_current" class="num-input filing-input numeric-input" placeholder="0" value="{{ values|get_item:'attributable_to_owners_of_company_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="attributable_to_owners_of_company_group_prev" data-key="attributable_to_owners_of_company_group_prev" class="num-input filing-input numeric-input" placeholder="0" value="{{ values|get_item:'attributable_to_owners_of_company_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="attributable_to_owners_of_company_company_current" data-key="attributable_to_owners_of_company_company_current" class="num-input filing-input numeric-input" placeholder="0" value="{{ values|get_item:'attributable_to_owners_of_company_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="attributable_to_owners_of_company_company_prev" data-key="attributable_to_owners_of_company_company_prev" class="num-input filing-input numeric-input" placeholder="0" value="{{ values|get_item:'attributable_to_owners_of_company_company_prev'|default:'' }}"></td>
+        </tr>
+
+        <!-- Attributable to non-controlling interests -->
+        <tr class="data-row">
+          <td>
+            <div class="line-item-cell">
+              <span class="line-label">Attributable to non-controlling interests</span>
+              <input type="text" name="attributable_to_non_controlling_interests_company_label" data-key="attributable_to_non_controlling_interests_company_label" class="filing-input label-input" placeholder="Company label" value="{{ values|get_item:'attributable_to_non_controlling_interests_company_label'|default:'' }}">
+            </div>
+          </td>
+          <td class="note-td"><input type="text" name="attributable_to_non_controlling_interests_note" data-key="attributable_to_non_controlling_interests_note" class="note-input filing-input" placeholder="Note" value="{{ values|get_item:'attributable_to_non_controlling_interests_note'|default:'' }}">
+          <button type="button"
+              class="btn btn-sm btn-outline-primary footnote-btn"
+              data-key="attributable_to_non_controlling_interests_note">
+            📄
+          </button>
+          </td>
+          {% if nature == 'consolidated' %}
+          <td class="num-td"><input type="text" name="attributable_to_non_controlling_interests_group_current" data-key="attributable_to_non_controlling_interests_group_current" class="num-input filing-input numeric-input" placeholder="0" value="{{ values|get_item:'attributable_to_non_controlling_interests_group_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="attributable_to_non_controlling_interests_group_prev" data-key="attributable_to_non_controlling_interests_group_prev" class="num-input filing-input numeric-input" placeholder="0" value="{{ values|get_item:'attributable_to_non_controlling_interests_group_prev'|default:'' }}"></td>
+          {% endif %}
+          <td class="num-td"><input type="text" name="attributable_to_non_controlling_interests_company_current" data-key="attributable_to_non_controlling_interests_company_current" class="num-input filing-input numeric-input" placeholder="0" value="{{ values|get_item:'attributable_to_non_controlling_interests_company_current'|default:'' }}"></td>
+          <td class="num-td"><input type="text" name="attributable_to_non_controlling_interests_company_prev" data-key="attributable_to_non_controlling_interests_company_prev" class="num-input filing-input numeric-input" placeholder="0" value="{{ values|get_item:'attributable_to_non_controlling_interests_company_prev'|default:'' }}"></td>
+        </tr>
+
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  </form>
+</div>
+
+</body>
+</html>

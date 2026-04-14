@@ -1,0 +1,487 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>XBERRA Tagger – Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}"/>
+  <link rel="icon" href="{% static 'img/favicon.ico' %}" type="image/x-icon">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f0f2f7; margin: 0; }
+
+    /* ── Layout ── */
+    .app-wrap    { display: flex; height: 100vh; overflow: hidden; }
+    .main-content {
+      flex: 1; overflow-y: auto; height: 100vh; padding: 28px 30px;
+    }
+
+    /* ── Page header ── */
+    .page-header {
+      display: flex; align-items: flex-start;
+      justify-content: space-between; margin-bottom: 24px; gap: 12px;
+    }
+    .page-header h1   { font-size: 22px; font-weight: 700; color: #1f334a; margin: 0 0 2px; }
+    .page-header .subtitle { font-size: 13px; color: #8a9ab5; }
+    .header-actions   { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+    .notif-btn {
+      position: relative; background: #fff; border: 1px solid #e8ecf0;
+      border-radius: 10px; width: 38px; height: 38px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; color: #4a5568; font-size: 15px; flex-shrink: 0;
+    }
+    .notif-dot {
+      position: absolute; top: 7px; right: 8px;
+      width: 7px; height: 7px; background: #e53e3e;
+      border-radius: 50%; border: 1.5px solid #fff;
+    }
+    .btn-new-filing {
+      background: #2d4af5; color: #fff; border: none; border-radius: 10px;
+      padding: 9px 16px; font-size: 13px; font-weight: 600;
+      display: flex; align-items: center; gap: 7px;
+      cursor: pointer; text-decoration: none; transition: background 0.15s;
+      white-space: nowrap;
+    }
+    .btn-new-filing:hover { background: #1d3ae0; color: #fff; }
+
+    /* ── Stat cards ── */
+    .stat-cards {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 16px; margin-bottom: 20px;
+    }
+    .stat-card {
+      background: #fff; border-radius: 14px;
+      padding: 20px 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+    }
+    .stat-icon {
+      width: 36px; height: 36px; border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; margin-bottom: 14px;
+    }
+    .stat-icon.blue   { background: #eef1ff; color: #2d4af5; }
+    .stat-icon.orange { background: #fff7ed; color: #f6ad55; }
+    .stat-icon.green  { background: #f0fff4; color: #48bb78; }
+    .stat-icon.red    { background: #fff5f5; color: #fc8181; }
+    .stat-value { font-size: 28px; font-weight: 700; color: #1f334a; line-height: 1; margin-bottom: 4px; }
+    .stat-label { font-size: 13px; color: #718096; margin-bottom: 6px; }
+    .stat-badge { font-size: 12px; font-weight: 500; display: inline-flex; align-items: center; gap: 3px; }
+    .stat-badge.up     { color: #38a169; }
+    .stat-badge.warn   { color: #dd6b20; }
+    .stat-badge.danger { color: #e53e3e; }
+
+    /* ── Charts row ── */
+    .charts-row { display: grid; grid-template-columns: 1fr 320px; gap: 16px; margin-bottom: 20px; }
+    .chart-card {
+      background: #fff; border-radius: 14px;
+      padding: 20px 22px; box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+    }
+    .chart-card h6 { font-size: 14px; font-weight: 700; color: #1f334a; margin-bottom: 16px; }
+    .chart-legend  { display: flex; gap: 16px; font-size: 12px; color: #718096; justify-content: flex-end; margin-bottom: 12px; }
+    .legend-dot    { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; }
+
+    /* Donut */
+    .donut-wrap { display: flex; align-items: center; gap: 20px; }
+    .donut-canvas-wrap { position: relative; width: 130px; height: 130px; flex-shrink: 0; }
+    .donut-center {
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%); text-align: center; pointer-events: none;
+    }
+    .donut-center .total { font-size: 20px; font-weight: 700; color: #1f334a; }
+    .donut-center .lbl   { font-size: 11px; color: #a0aec0; }
+    .donut-legend-list   { list-style: none; padding: 0; margin: 0; flex: 1; }
+    .donut-legend-list li {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 13px; color: #4a5568; padding: 4px 0;
+    }
+    .dl-name { display: flex; align-items: center; gap: 8px; }
+    .dl-dot  { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+    .dl-count{ font-weight: 700; color: #1f334a; }
+
+    /* ── Bottom row ── */
+    .bottom-row { display: grid; grid-template-columns: 1fr 1.4fr; gap: 16px; }
+    .activity-card, .filings-card {
+      background: #fff; border-radius: 14px;
+      padding: 20px 22px; box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+    }
+    .card-header-row {
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;
+    }
+    .card-header-row h6 { font-size: 14px; font-weight: 700; color: #1f334a; margin: 0; }
+    .card-header-row .date-badge { font-size: 12px; color: #a0aec0; }
+    .card-header-row .view-all   { font-size: 12.5px; color: #2d4af5; text-decoration: none; font-weight: 500; }
+    .card-header-row .view-all:hover { text-decoration: underline; }
+
+    /* Activity */
+    .activity-item {
+      display: flex; align-items: flex-start; gap: 11px;
+      padding: 10px 0; border-bottom: 1px solid #f7f8fa;
+    }
+    .activity-item:last-child { border-bottom: none; }
+    .act-icon {
+      width: 30px; height: 30px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; flex-shrink: 0;
+    }
+    .act-icon.success { background: #f0fff4; color: #48bb78; }
+    .act-icon.error   { background: #fff5f5; color: #fc8181; }
+    .act-icon.draft   { background: #fff7ed; color: #f6ad55; }
+    .act-icon.invite  { background: #eef1ff; color: #2d4af5; }
+    .act-text { flex: 1; font-size: 12.5px; color: #4a5568; line-height: 1.5; }
+    .act-text strong { color: #1f334a; font-weight: 600; }
+    .act-time { font-size: 11.5px; color: #a0aec0; white-space: nowrap; padding-top: 1px; }
+
+    /* Recent filings table */
+    .filings-table { width: 100%; border-collapse: collapse; }
+    .filings-table th {
+      font-size: 11px; font-weight: 600; color: #a0aec0;
+      letter-spacing: 0.05em; text-transform: uppercase;
+      padding: 7px 10px; border-bottom: 1px solid #f0f2f7; white-space: nowrap;
+    }
+    .filings-table td {
+      font-size: 13px; color: #2d3748;
+      padding: 10px 10px; border-bottom: 1px solid #f7f8fa; vertical-align: middle;
+    }
+    .filings-table tr:last-child td { border-bottom: none; }
+    .company-name-cell { font-weight: 700; font-size: 13px; }
+    .year-badge {
+      background: #f0f2f7; color: #4a5568; border-radius: 6px;
+      padding: 3px 10px; font-size: 12px; font-weight: 600;
+    }
+    .s-pill {
+      border-radius: 20px; padding: 4px 11px; font-size: 12px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 5px; border: 1px solid; white-space: nowrap;
+    }
+    .s-pill::before { content: ''; width: 7px; height: 7px; border-radius: 50%; }
+    .s-pill.submitted  { background: #f0fff4; color: #38a169; border-color: #c6f6d5; }
+    .s-pill.submitted::before  { background: #48bb78; }
+    .s-pill.error      { background: #fff5f5; color: #e53e3e; border-color: #fed7d7; }
+    .s-pill.error::before      { background: #fc8181; }
+    .s-pill.draft      { background: #fff7ed; color: #dd6b20; border-color: #feebc8; }
+    .s-pill.draft::before      { background: #f6ad55; }
+    .s-pill.processing { background: #f0f4ff; color: #5a67d8; border-color: #c3dafe; }
+    .s-pill.processing::before { background: #7f9cf5; }
+    .action-btn {
+      border-radius: 7px; padding: 5px 12px; font-size: 12px; font-weight: 600;
+      border: 1.5px solid; cursor: pointer; text-decoration: none;
+      display: inline-block; white-space: nowrap; transition: all 0.15s;
+    }
+    .action-btn.view  { border-color: #cbd5e0; color: #4a5568; }
+    .action-btn.view:hover  { background: #f7f8fa; }
+    .action-btn.fix   { border-color: #f6ad55; color: #dd6b20; }
+    .action-btn.fix:hover   { background: #fff7ed; }
+    .action-btn.edit  { border-color: #cbd5e0; color: #4a5568; }
+    .action-btn.edit:hover  { background: #f7f8fa; }
+    .action-btn.progress { border-color: #c3dafe; color: #5a67d8; background: #eef2ff; }
+
+    /* ══════════════════════════════════════════════
+       RESPONSIVE
+    ══════════════════════════════════════════════ */
+
+    /* Tablet */
+    @media (max-width: 1100px) {
+      .stat-cards  { grid-template-columns: repeat(2, 1fr); }
+      .charts-row  { grid-template-columns: 1fr; }
+      .bottom-row  { grid-template-columns: 1fr; }
+    }
+
+    /* Mobile */
+    @media (max-width: 768px) {
+      .app-wrap { display: block; height: auto; overflow: visible; }
+      .main-content {
+        height: auto; overflow-y: visible;
+        padding: 72px 16px 24px; /* 72px = topbar height + gap */
+      }
+      .stat-cards  { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+      .stat-value  { font-size: 22px; }
+      .charts-row  { grid-template-columns: 1fr; gap: 12px; }
+      .bottom-row  { grid-template-columns: 1fr; gap: 12px; }
+      .page-header { flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+      .page-header h1 { font-size: 18px; }
+      .btn-new-filing span { display: none; } /* hide text, keep icon on very small */
+      .donut-wrap  { flex-direction: column; align-items: flex-start; }
+      .donut-canvas-wrap { width: 110px; height: 110px; }
+      /* Table on mobile: show as cards */
+      .filings-table thead { display: none; }
+      .filings-table, .filings-table tbody,
+      .filings-table tr, .filings-table td { display: block; width: 100%; }
+      .filings-table tr {
+        border-bottom: 1px solid #f0f2f7; padding: 10px 0; position: relative;
+      }
+      .filings-table td {
+        padding: 3px 10px; border: none;
+        font-size: 12.5px;
+      }
+      .filings-table td::before {
+        content: attr(data-label);
+        font-size: 10px; font-weight: 600; color: #a0aec0;
+        text-transform: uppercase; letter-spacing: 0.05em;
+        display: block; margin-bottom: 2px;
+      }
+    }
+
+    @media (max-width: 400px) {
+      .stat-cards { grid-template-columns: 1fr 1fr; }
+      .stat-card  { padding: 14px 14px; }
+      .stat-value { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+<div class="app-wrap">
+
+  {% include 'partials/_sidebar.html' with active_page='dashboard' %}
+
+  <div class="main-content">
+
+    <!-- Page header -->
+    <div class="page-header">
+      <div>
+        <h1>Dashboard</h1>
+        <div class="subtitle">Good morning, {{ request.user.get_full_name|default:"Admin" }} — here's your compliance overview for today</div>
+      </div>
+      <div class="header-actions">
+        <div class="notif-btn">
+          <i class="far fa-bell"></i>
+          <span class="notif-dot"></span>
+        </div>
+        <a href="{% url 'upload_view' %}" class="btn-new-filing">
+          <i class="fas fa-plus"></i> <span>New Filing</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Stat cards -->
+    <div class="stat-cards">
+      <div class="stat-card">
+        <div class="stat-icon blue"><i class="far fa-file-alt"></i></div>
+        <div class="stat-value" id="stat-total">—</div>
+        <div class="stat-label">Total Filings</div>
+        <div class="stat-badge up"><i class="fas fa-arrow-up" style="font-size:10px;"></i> <span id="badge-month">…</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon orange"><i class="far fa-clock"></i></div>
+        <div class="stat-value" id="stat-draft">—</div>
+        <div class="stat-label">In Draft</div>
+        <div class="stat-badge warn"><i class="fas fa-exclamation-circle" style="font-size:10px;"></i> <span id="badge-action">…</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green"><i class="fas fa-check-circle"></i></div>
+        <div class="stat-value" id="stat-submitted">—</div>
+        <div class="stat-label">Submitted</div>
+        <div class="stat-badge up"><i class="fas fa-arrow-up" style="font-size:10px;"></i> <span id="badge-week">…</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon red"><i class="fas fa-exclamation-circle"></i></div>
+        <div class="stat-value" id="stat-errors">—</div>
+        <div class="stat-label">Validation Errors</div>
+        <div class="stat-badge danger"><i class="fas fa-circle" style="font-size:8px;"></i> Needs review</div>
+      </div>
+    </div>
+
+    <!-- Charts row -->
+    <div class="charts-row">
+      <!-- Bar chart -->
+      <div class="chart-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <h6 style="margin:0;">Filings by month</h6>
+          <div class="chart-legend">
+            <span><span class="legend-dot" style="background:#2d4af5;"></span>Submitted</span>
+            <span><span class="legend-dot" style="background:#c3d0f7;"></span>Draft</span>
+          </div>
+        </div>
+        <canvas id="barChart" style="margin-top:12px; max-height:200px;"></canvas>
+      </div>
+
+      <!-- Donut chart -->
+      <div class="chart-card">
+        <h6>Status breakdown</h6>
+        <div class="donut-wrap">
+          <div class="donut-canvas-wrap">
+            <canvas id="donutChart"></canvas>
+            <div class="donut-center">
+              <div class="total" id="donut-total">—</div>
+              <div class="lbl">total</div>
+            </div>
+          </div>
+          <ul class="donut-legend-list">
+            <li><span class="dl-name"><span class="dl-dot" style="background:#f6ad55;"></span>Draft</span><span class="dl-count" id="dl-draft">—</span></li>
+            <li><span class="dl-name"><span class="dl-dot" style="background:#48bb78;"></span>Submitted</span><span class="dl-count" id="dl-submitted">—</span></li>
+            <li><span class="dl-name"><span class="dl-dot" style="background:#2d4af5;"></span>Processing</span><span class="dl-count" id="dl-processing">—</span></li>
+            <li><span class="dl-name"><span class="dl-dot" style="background:#fc8181;"></span>Errors</span><span class="dl-count" id="dl-errors">—</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom row -->
+    <div class="bottom-row">
+      <!-- Recent Activity -->
+      <div class="activity-card">
+        <div class="card-header-row">
+          <h6>Recent Activity</h6>
+          <span class="date-badge">Today</span>
+        </div>
+        <div id="recentActivityList">
+          <div class="activity-item">
+            <div class="act-icon invite"><i class="fas fa-spinner fa-spin"></i></div>
+            <div class="act-text" style="color:#a0aec0;">Loading activity…</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Filings -->
+      <div class="filings-card">
+        <div class="card-header-row">
+          <h6>Recent Filings</h6>
+          <a href="{% url 'filing_jobs' %}" class="view-all">View all filings →</a>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="filings-table">
+            <thead>
+              <tr>
+                <th>Company</th>
+                <th>Year</th>
+                <th>Status</th>
+                <th>Updated</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="recentFilingsTbody">
+              <tr><td colspan="5" class="text-center py-3" style="color:#a0aec0;font-size:13px;">
+                <i class="fas fa-spinner fa-spin me-2"></i>Loading…
+              </td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main-content -->
+</div><!-- /app-wrap -->
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  let barChartInstance = null, donutChartInstance = null;
+  function qs(s) { return document.querySelector(s); }
+
+  function actionBtn(job) {
+    const base = `/filing_job_form/${job.id}/`;
+    const m = {
+      submitted:  `<a href="${base}" class="action-btn view">View</a>`,
+      error:      `<a href="${base}" class="action-btn fix">Fix Errors</a>`,
+      draft:      `<a href="${base}" class="action-btn edit">Edit</a>`,
+      processing: `<span class="action-btn progress">${job.progress}%</span>`,
+    };
+    return m[job.status] || `<a href="${base}" class="action-btn view">View</a>`;
+  }
+
+  function statusPill(s) {
+    const l = { submitted:'Submitted', error:'Error', draft:'Draft', processing:'Processing' };
+    return `<span class="s-pill ${s}">${l[s]||s}</span>`;
+  }
+
+  const actIconMap = {
+    success:    { cls:'success', icon:'fa-check' },
+    error:      { cls:'error',   icon:'fa-exclamation' },
+    draft:      { cls:'draft',   icon:'fa-minus' },
+    processing: { cls:'invite',  icon:'fa-spinner' },
+    info:       { cls:'invite',  icon:'fa-info' },
+  };
+
+  function updateStats(s) {
+    qs('#stat-total').textContent     = s.total_filings;
+    qs('#stat-draft').textContent     = s.draft_count;
+    qs('#stat-submitted').textContent = s.submitted_count;
+    qs('#stat-errors').textContent    = s.error_count;
+    qs('#badge-month').textContent    = `${s.filings_this_month} this month`;
+    qs('#badge-action').textContent   = `${s.need_action} need action`;
+    qs('#badge-week').textContent     = `${s.submitted_this_week} this week`;
+    qs('#donut-total').textContent    = s.total_filings;
+    qs('#dl-draft').textContent       = s.draft_count;
+    qs('#dl-submitted').textContent   = s.submitted_count;
+    qs('#dl-processing').textContent  = s.processing_count;
+    qs('#dl-errors').textContent      = s.error_count;
+  }
+
+  function renderBarChart(d) {
+    const ctx = qs('#barChart').getContext('2d');
+    const cfg = {
+      type: 'bar',
+      data: {
+        labels: d.labels,
+        datasets: [
+          { label:'Submitted', data:d.submitted, backgroundColor:'#2d4af5', borderRadius:5, borderSkipped:false, barPercentage:0.55 },
+          { label:'Draft',     data:d.draft,     backgroundColor:'#c3d0f7', borderRadius:5, borderSkipped:false, barPercentage:0.55 }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: true,
+        plugins: { legend:{ display:false }, tooltip:{ backgroundColor:'#1f334a', padding:10, cornerRadius:8 } },
+        scales: {
+          x: { stacked:true, grid:{display:false}, ticks:{font:{size:11},color:'#a0aec0'}, border:{display:false} },
+          y: { stacked:true, grid:{color:'#f0f2f7'}, ticks:{font:{size:11},color:'#a0aec0'}, border:{display:false} }
+        }
+      }
+    };
+    if (barChartInstance) { barChartInstance.data.labels=d.labels; barChartInstance.data.datasets[0].data=d.submitted; barChartInstance.data.datasets[1].data=d.draft; barChartInstance.update(); }
+    else { barChartInstance = new Chart(ctx, cfg); }
+  }
+
+  function renderDonutChart(d) {
+    const ctx = qs('#donutChart').getContext('2d');
+    const data = [d.draft, d.submitted, d.processing, d.errors];
+    const cfg = {
+      type: 'doughnut',
+      data: { labels:['Draft','Submitted','Processing','Errors'], datasets:[{ data, backgroundColor:['#f6ad55','#48bb78','#2d4af5','#fc8181'], borderWidth:0, hoverOffset:6, cutout:'72%' }] },
+      options: { responsive:true, plugins:{ legend:{display:false}, tooltip:{ backgroundColor:'#1f334a', padding:10, cornerRadius:8 } } }
+    };
+    if (donutChartInstance) { donutChartInstance.data.datasets[0].data=data; donutChartInstance.update(); }
+    else { donutChartInstance = new Chart(ctx, cfg); }
+  }
+
+  function renderFilings(filings) {
+    const tbody = qs('#recentFilingsTbody');
+    if (!filings.length) { tbody.innerHTML=`<tr><td colspan="5" class="text-center py-3" style="color:#a0aec0">No filings yet</td></tr>`; return; }
+    tbody.innerHTML = filings.map(j => `
+      <tr>
+        <td data-label="Company" class="company-name-cell">${j.company_name}</td>
+        <td data-label="Year"><span class="year-badge">${j.year}</span></td>
+        <td data-label="Status">${statusPill(j.status)}</td>
+        <td data-label="Updated" style="color:#a0aec0;font-size:12px;">${j.updated}</td>
+        <td data-label="Action">${actionBtn(j)}</td>
+      </tr>`).join('');
+  }
+
+  function renderActivity(acts) {
+    const c = qs('#recentActivityList');
+    if (!acts.length) { c.innerHTML=`<p style="color:#a0aec0;font-size:13px;text-align:center;padding:12px 0;">No activity yet</p>`; return; }
+    c.innerHTML = acts.map(a => {
+      const ic = actIconMap[a.type]||actIconMap.info;
+      return `<div class="activity-item"><div class="act-icon ${ic.cls}"><i class="fas ${ic.icon}"></i></div><div class="act-text">${a.message}</div><div class="act-time">${a.time}</div></div>`;
+    }).join('');
+  }
+
+  async function loadDashboard() {
+    try {
+      const res  = await fetch("{% url 'dashboard_data_api' %}");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      updateStats(data.stats);
+      renderBarChart(data.bar_chart);
+      renderDonutChart(data.donut_chart);
+      renderFilings(data.recent_filings);
+      renderActivity(data.recent_activity);
+    } catch(e) { console.error('Dashboard API error:', e); }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    loadDashboard();
+    setInterval(loadDashboard, 60000);
+  });
+</script>
+</body>
+</html>

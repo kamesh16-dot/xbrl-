@@ -1,0 +1,35 @@
+from django.urls import path
+from . import views
+
+urlpatterns = [
+    path('', views.login_view, name='login'),
+    path('upload/', views.upload_view, name='upload_view'),
+    path('filing_jobs/', views.filing_jobs, name='filing_jobs'),
+    path('filing_job_form/<int:job_id>/', views.filing_job_form, name='filing_job_form'),
+    path('filing_job_delete/<int:job_id>/', views.filing_job_delete, name='filing_job_delete'),
+    path('logout/', views.logout_view, name='logout'),
+    path('upload/pdf/', views.upload_pdf, name='upload_pdf'),
+    path('save_filing_job/', views.save_filing_job, name='save_filing_job'),
+    path('save_filing_job_field/', views.save_filing_job_field, name='save_filing_job_field'),
+    path('validate_filing_job/', views.validate_filing_job, name='validate_filing_job'),
+    path('filing-job/<int:job_id>/update-xbrl-format/', views.update_xbrl_format, name='update_xbrl_format'),
+    path('filing-job/<int:job_id>/view-xhtml/', views.view_xhtml, name='view_xhtml'),
+    path('filing-job/<int:job_id>/edit-xhtml/', views.edit_xhtml, name='edit_xhtml'),
+    path('filing-job/<int:job_id>/save-xhtml/', views.save_xhtml, name='save_xhtml'),
+    path('api/job-progress/<int:job_id>/', views.get_job_progress, name='get_job_progress'),
+    path("jobs/<int:job_id>/download-xbrl/",views.DownloadXBRLPackageAPIView.as_view(),name="download-xbrl-package"),
+    path('api/calculations/<int:job_id>/',views.get_calculations_for_job,name='get_calculations_for_job'),
+    path('api/calculations/<int:job_id>/<str:tab_code>/',views.get_calculations_by_tab,name='get_calculations_by_tab'),
+    path('api/calculations/validate/',views.validate_calculations,name='validate_calculations'),
+    path('api/calculations/calculate-field/',views.calculate_field,name='calculate_field'),
+    path('api/calculations/<int:job_id>/tree/',views.get_calculation_tree,name='get_calculation_tree'),
+    path('api/extract-pdf-info/', views.extract_pdf_info, name='extract_pdf_info'),
+    path('save-filing-job-fields-bulk/', views.save_filing_job_fields_bulk, name='save_filing_job_fields_bulk'),
+    path('dashboard', views.dashboard, name='dashboard'),
+    path('api/dashboard/data', views.dashboard_data_api, name='dashboard_data_api'),
+    path('filing-job/<int:job_id>/validation-report/', views.validation_report, name='validation_report'),
+    path('api/get-footnote/',views.get_footnote,name='get-footnote'),
+    path('api/save_footnote/',views.save_footnote,name='save_footnote'),
+    path('jobs/<int:job_id>/pdf/', views.serve_pdf, name='serve_pdf'),
+    
+]

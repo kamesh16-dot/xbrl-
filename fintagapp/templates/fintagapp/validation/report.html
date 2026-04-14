@@ -1,0 +1,227 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Validation Report - XBERRA Tagger</title>
+  
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+  <link rel="stylesheet" href="{% static 'css/validation.css' %}" />
+  <link rel="icon" href="{% static 'img/favicon.ico' %}" type="image/x-icon">
+</head>
+<body class="bg-light">
+
+  <div class="topbar d-flex align-items-center justify-content-between px-4">
+    <div class="d-flex align-items-center gap-4">
+      <div class="sidebar-brand pe-3 border-end">
+        <img src="{% static 'fintagapp/img/logo.png' %}" alt="XBERRA Tagger" style="max-height: 40px; width: auto;">
+      </div>
+      <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-0 px-3 py-2 bg-light rounded-pill border" style="font-size: 0.8rem; font-weight: 500;">
+              <li class="breadcrumb-item text-uppercase"><i class="fas fa-home me-1 text-secondary"></i> <a href="{% url 'filing_jobs' %}" class="text-secondary text-decoration-none fw-bold">{{ filing_job.entity_identifier }}</a></li>
+              <li class="breadcrumb-item"><a href="{% url 'filing_job_form' filing_job.id %}" class="text-secondary text-decoration-none">FY{{ filing_job.financial_year }} - {{ filing_job.xbrl_format.code }}</a></li>
+              <li class="breadcrumb-item text-secondary active" aria-current="page">Validation Report</li>
+          </ol>
+      </nav>
+    </div>
+    
+    <div class="topbar-actions d-flex align-items-center gap-3">
+        {% if errors|length > 0 %}
+            <span class="badge badge-soft-danger rounded-pill px-3 py-2 border"><i class="far fa-clock me-1"></i> {{ errors|length }} errors must be fixed</span>
+        {% else %}
+            <span class="badge bg-success-subtle text-success rounded-pill px-3 py-2 border"><i class="fas fa-check me-1"></i> Ready for submission</span>
+        {% endif %}
+        
+        <button class="btn btn-outline-secondary btn-sm bg-light text-dark fw-bold border" style="border-radius: 8px;"><i class="fas fa-redo-alt me-1"></i> Re-validate</button>
+        <button class="btn btn-outline-secondary btn-sm bg-light text-dark fw-bold border" style="border-radius: 8px;"><i class="fas fa-download me-1"></i> Export Report</button>
+        <a href="{% url 'filing_job_form' filing_job.id %}" class="btn btn-light btn-sm text-dark fw-bold border shadow-sm" style="border-radius: 8px;"><i class="fas fa-arrow-left me-1"></i> Back to Form</a>
+    </div>
+  </div>
+
+  <div class="container-fluid validation-container">
+    <div class="row h-100">
+      
+      <!-- Sidebar -->
+      <div class="col-md-3 col-lg-2 sidebar-report bg-white border-end p-0 shadow-sm z-1">
+        <div class="p-4 border-bottom">
+            <h6 class="text-uppercase text-muted fw-bold mb-0" style="font-size: 0.75rem; letter-spacing: 0.5px;">Validation by Section</h6>
+        </div>
+        
+        <div class="p-4">
+            <ul class="timeline-list">
+                {% for stat in section_stats %}
+                <li class="timeline-item timeline-dot-{% if stat.errors > 0 %}danger{% elif stat.warnings > 0 %}warning{% else %}success{% endif %}">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-bold text-dark" style="font-size: 0.8rem;">{{ stat.name }}</span>
+                        {% if stat.errors > 0 %}
+                            <span class="text-danger fw-bold" style="font-size: 0.75rem;">{{ stat.errors }} error{{ stat.errors|pluralize }}</span>
+                        {% elif stat.warnings > 0 %}
+                            <span class="text-warning fw-bold" style="font-size: 0.75rem; color: #d97706 !important;">{{ stat.warnings }} warning{{ stat.warnings|pluralize }}</span>
+                        {% else %}
+                            <span class="badge bg-success-subtle text-success rounded-pill">Passed</span>
+                        {% endif %}
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+      </div>
+
+      <!-- Main Content -->
+      <div class="col-md-9 col-lg-10 main-content p-4 p-md-5">
+        
+        <!-- Stats row -->
+        <div class="row g-4 mb-4">
+            <div class="col-md-4 col-lg-3">
+                <div class="summary-card summary-card-red border shadow-sm">
+                    <div class="summary-card-content">
+                        <h2 class="mb-0 fw-bold text-danger" style="font-size: 2.2rem;">{{ errors|length }}</h2>
+                        <h6 class="fw-bold text-dark mb-1 mt-1">Errors</h6>
+                        <div class="text-danger" style="font-size: 0.75rem;">Must fix before submitting</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 col-lg-3">
+                <div class="summary-card summary-card-yellow border shadow-sm">
+                    <div class="summary-card-content">
+                        <h2 class="mb-0 fw-bold" style="color: #d97706 !important; font-size: 2.2rem;">{{ warnings|length }}</h2>
+                        <h6 class="fw-bold text-dark mb-1 mt-1">Warnings</h6>
+                        <div style="color: #d97706 !important; font-size: 0.75rem;">Recommended to review</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 col-lg-3">
+                <div class="summary-card summary-card-green border shadow-sm">
+                    <div class="summary-card-content">
+                        <h2 class="mb-0 fw-bold text-success" style="font-size: 2.2rem;">{{ passed_checks }}</h2>
+                        <h6 class="fw-bold text-dark mb-1 mt-1">Checks passed</h6>
+                        <div class="text-success" style="font-size: 0.75rem;">All mandatory rules met</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 col-lg-3">
+                <div class="summary-card summary-card-blue border shadow-sm">
+                    <div class="summary-card-content">
+                        <h2 class="mb-0 fw-bold text-primary" style="font-size: 2.2rem;">{{ total_checks }}</h2>
+                        <h6 class="fw-bold text-dark mb-1 mt-1">Total checks</h6>
+                        <div class="text-primary" style="font-size: 0.75rem;">ACRA XBRL taxonomy v4.2</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Validation by Section Chart -->
+        <!-- <div class="section-chart mb-5">
+            <div class="d-flex justify-content-between align-items-center mb-0">
+                <h6 class="fw-bold text-dark mb-0">Validation by section</h6>
+                <div class="text-muted small fw-500">
+                    {{ section_stats|length }} of {{ section_stats|length }} sections fully passed
+                </div>
+            </div>
+            <div class="chart-bars-container">
+                {% for stat in section_stats %}
+                <div class="chart-bar-col">
+                    <div class="bar-wrapper">
+                        <div class="bar-fill {% if stat.errors > 0 %}bar-fill-danger{% elif stat.warnings > 0 %}bar-fill-warning{% else %}bar-fill-success{% endif %}" style="height: {{ stat.progress }}%;"></div>
+                    </div>
+                    <div class="chart-label text-truncate w-100 px-1">{{ stat.name }}</div>
+                    <div class="chart-percent {% if stat.errors > 0 %}danger{% elif stat.warnings > 0 %}warning{% else %}success{% endif %}">{{ stat.progress }}%</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div> -->
+
+        <!-- Errors Section -->
+        {% if errors %}
+        <div class="mb-5">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h6 class="text-dark fw-bold mb-0 text-uppercase"><i class="far fa-times-circle text-danger me-2"></i>ERRORS — MUST FIX ({{ errors|length }})</h6>
+                <a href="#" class="text-primary text-decoration-none small fw-bold">Collapse all</a>
+            </div>
+            
+            <div class="issue-list">
+                {% for err in errors %}
+                <div class="premium-issue-card mb-3 info-hover">
+                    <div class="premium-issue-icon-box danger">
+                        <i class="fas fa-times"></i>
+                    </div>
+                    <div class="premium-issue-content">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h6 class="fw-bold text-dark mb-1">{{ err.label|default:err.field_key }}</h6>
+                            <span class="premium-severity-pill danger border border-danger">Error</span>
+                        </div>
+                        <p class="text-secondary small mb-3">{{ err.message }}</p>
+                        <div class="premium-breadcrumb-badge mb-3">
+                            <i class="far fa-file-alt"></i> Section <i class="fas fa-chevron-right text-muted mx-1" style="font-size: 0.6em"></i> {{ err.section }} <i class="fas fa-chevron-right text-muted mx-1" style="font-size: 0.6em"></i> {{ err.label|default:err.field_key }}
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between mt-1 pt-3 border-top">
+                            <div class="text-muted small font-monospace">
+                                Rule: {{ err.rule }}
+                            </div>
+                            <a href="{% url 'filing_job_form' filing_job.id %}?focus={{ err.field_key }}" class="btn btn-sm btn-outline-danger rounded-pill fw-bold px-3">
+                                Fix this <i class="fas fa-arrow-right ms-1"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Warnings Section -->
+        {% if warnings %}
+        <div class="mb-5">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h6 class="text-dark fw-bold mb-0 text-uppercase"><i class="fas fa-exclamation-triangle text-warning me-2"></i>WARNINGS — REVIEW RECOMMENDED ({{ warnings|length }})</h6>
+                <a href="#" class="text-primary text-decoration-none small fw-bold">Collapse all</a>
+            </div>
+            
+            <div class="issue-list">
+                {% for warn in warnings %}
+                <div class="premium-issue-card mb-3 info-hover">
+                    <div class="premium-issue-icon-box warning">
+                        <i class="fas fa-exclamation text-warning"></i>
+                    </div>
+                    <div class="premium-issue-content">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h6 class="fw-bold text-dark mb-1">{{ warn.label|default:warn.field_key }}</h6>
+                            <span class="premium-severity-pill warning border border-warning text-warning">Warning</span>
+                        </div>
+                        <p class="text-secondary small mb-3">{{ warn.message }}</p>
+                        <div class="premium-breadcrumb-badge mb-3">
+                            <i class="far fa-file-alt"></i> Section <i class="fas fa-chevron-right text-muted mx-1" style="font-size: 0.6em"></i> {{ warn.section }} <i class="fas fa-chevron-right text-muted mx-1" style="font-size: 0.6em"></i> {{ warn.label|default:warn.field_key }}
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between mt-1 pt-3 border-top">
+                            <div class="text-muted small font-monospace">
+                                Rule: {{ warn.rule }}
+                            </div>
+                            <a href="{% url 'filing_job_form' filing_job.id %}?focus={{ warn.field_key }}" class="btn btn-sm btn-outline-warning rounded-pill fw-bold px-3 text-dark">
+                                Review <i class="fas fa-arrow-right ms-1"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+        
+        {% if not errors and not warnings %}
+        <div class="text-center py-5">
+            <div class="display-1 text-success mb-3"><i class="fas fa-check-circle"></i></div>
+            <h3 class="fw-bold">All validations passed!</h3>
+            <p class="text-muted">Your filing job is ready for submission.</p>
+            <a href="{% url 'filing_job_form' filing_job.id %}" class="btn btn-primary mt-3 rounded-pill px-4">Back to Form</a>
+        </div>
+        {% endif %}
+
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

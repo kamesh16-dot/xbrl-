@@ -1,0 +1,4368 @@
+{% load static %}
+{% load dict_extras %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>XBERRA Tagger – Filing Form</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+  <link rel="stylesheet" href="{% static 'css/form.css' %}"/>
+  <link rel="icon" href="{% static 'img/favicon.ico' %}" type="image/x-icon">
+
+  <style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f4f6fb; margin: 0; overflow: hidden; }
+  html { background: #f4f6fb; }
+  html { background: #f4f6fb; }
+  .tab-content { background: #f4f6fb; }
+  .tab-pane { display: none; background: #f4f6fb; }
+  .tab-pane.xb-active { display: block; }
+  .tab-pane iframe { background: #fff; min-height: 400px; }
+
+  /* ══════════════════════════════════════════════════
+     TOP BAR  –  Logo + Stepper
+  ══════════════════════════════════════════════════ */
+  /* ── Top navbar ── */
+  .top-navbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+    height: 68px; background: #fff; border-bottom: 1px solid #e8ecf0;
+    display: flex; align-items: stretch; padding: 0;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+    padding-top: 4px;  /* tiny breathe from browser chrome */
+  }
+
+  /* Brand block — fixed width, never shrinks */
+  .brand {
+    display: flex; align-items: center;
+    padding: 0 24px; flex-shrink: 0;
+    border-right: 1px solid #eef0f4;
+    gap: 10px; min-width: 180px;
+  }
+  .brand img { height: 36px; width: auto; display: block; }
+
+  /* Stepper scroll area */
+  .stepper-scroll-wrap {
+    flex: 1; display: flex; align-items: center;
+    overflow: hidden; position: relative;
+  }
+  /* Scroll arrow buttons */
+  .stepper-arrow {
+    flex-shrink: 0; width: 38px; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    background: #fff; border: none; cursor: pointer;
+    color: #a0aec0; font-size: 13px; transition: color 0.15s;
+    z-index: 2;
+  }
+  .stepper-arrow:hover { color: #2d4af5; }
+  .stepper-arrow.left  { border-right: 1px solid #eef0f4; }
+  .stepper-arrow.right { border-left:  1px solid #eef0f4; }
+  /* The scrollable ul */
+  .stepper-scroll {
+    flex: 1; overflow-x: auto; display: flex; align-items: stretch;
+    scrollbar-width: none; scroll-behavior: smooth;
+  }
+  .stepper-scroll::-webkit-scrollbar { display: none; }
+  .stepper-nav {
+    display: flex; align-items: stretch; gap: 0;
+    list-style: none; margin: 0; padding: 0 4px;
+    white-space: nowrap; min-width: max-content;
+  }
+  .stepper-item { display: flex; align-items: center; }
+  .stepper-item + .stepper-item::before {
+    content: ''; width: 20px; height: 1px;
+    background: #e2e8f0; flex-shrink: 0;
+  }
+
+  .stepper-link {
+    display: flex; align-items: center; gap: 7px;
+    background: none; border: none; cursor: pointer;
+    padding: 0 14px; height: 68px;
+    font-size: 12.5px; color: #a0aec0;
+    border-bottom: 2.5px solid transparent;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .stepper-link:hover { color: #4a5568; background: #fafbfc; }
+  .stepper-link.active {
+    color: #2d4af5; border-bottom-color: #2d4af5; font-weight: 600;
+    background: #f5f7ff;
+  }
+  .stepper-link.completed { color: #38a169; }
+
+  .step-circle-wrap { position: relative; flex-shrink: 0; }
+  .step-circle {
+    width: 22px; height: 22px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700;
+    background: #eef0f5; color: #718096;
+    transition: all 0.15s;
+  }
+  .stepper-link.active .step-circle    { background: #2d4af5; color: #fff; }
+  .stepper-link.completed .step-circle { background: #48bb78; color: #fff; }
+  .step-circle-error { background: #e53e3e !important; color: #fff !important; }
+  .tab-error-count {
+    position: absolute; top: -4px; right: -4px;
+    background: #e53e3e; color: #fff; border-radius: 50%;
+    width: 15px; height: 15px; font-size: 9px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .step-label { font-size: 12.5px; max-width: 130px; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ══════════════════════════════════════════════════
+     STEP BAR  –  Company name + Actions
+  ══════════════════════════════════════════════════ */
+  .step-bar {
+    position: fixed; top: 68px; left: 0; right: 0; z-index: 190;
+    height: 52px; background: #fff; border-bottom: 1px solid #e8ecf0;
+    display: flex; align-items: center; padding: 0 20px;
+    justify-content: space-between; gap: 12px;
+  }
+  .step-bar-left { display: flex; align-items: center; gap: 12px; }
+  .company-chip {
+    display: flex; align-items: center; gap: 8px;
+    background: #f0f2f7; border-radius: 8px; padding: 6px 12px;
+    font-size: 13px; font-weight: 600; color: #1f334a;
+  }
+  .company-chip i { color: #2d4af5; font-size: 14px; }
+  .autosave-badge {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 12px; color: #38a169; font-weight: 500;
+  }
+  .autosave-badge i { font-size: 12px; }
+  .step-bar-actions { display: flex; align-items: center; gap: 8px; }
+  .btn-validate {
+    background: #fff; border: 1.5px solid #e2e8f0; border-radius: 8px;
+    padding: 7px 14px; font-size: 13px; font-weight: 600; color: #4a5568;
+    display: flex; align-items: center; gap: 6px; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-validate:hover { border-color: #2d4af5; color: #2d4af5; background: #f0f4ff; }
+  .btn-export {
+    background: #fff; border: 1.5px solid #e2e8f0; border-radius: 8px;
+    padding: 7px 14px; font-size: 13px; font-weight: 600; color: #4a5568;
+    display: flex; align-items: center; gap: 6px; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-export:hover { border-color: #718096; color: #1f334a; }
+  .btn-save-continue {
+    background: #2d4af5; color: #fff; border: none; border-radius: 8px;
+    padding: 8px 18px; font-size: 13px; font-weight: 600;
+    display: flex; align-items: center; gap: 6px; cursor: pointer;
+    transition: background 0.15s; white-space: nowrap;
+  }
+  .btn-save-continue:hover { background: #1d3ae0; }
+
+  /* ══════════════════════════════════════════════════
+     PAGE LAYOUT
+  ══════════════════════════════════════════════════ */
+  .form-layout {
+    display: flex; margin-top: 120px; /* 68 navbar + 52 stepbar */
+    height: calc(100vh - 108px); overflow: hidden;
+  }
+
+  /* ══════════════════════════════════════════════════
+     LEFT SIDEBAR  –  Navigation
+  ══════════════════════════════════════════════════ */
+  .form-sidebar {
+    width: 220px; min-width: 220px; flex-shrink: 0;
+    background: #fff; border-right: 1px solid #e8ecf0;
+    display: flex; flex-direction: column;
+    overflow: hidden; flex-shrink: 0;
+  }
+  .sb-nav-scroll {
+    flex: 1; overflow-y: scroll; min-height: 0;
+    scrollbar-width: thin; scrollbar-color: #c8d2e6 #f7f8fa;
+  }
+  .sb-nav-scroll::-webkit-scrollbar { width: 5px; }
+  .sb-nav-scroll::-webkit-scrollbar-thumb { background: #c8d2e6; border-radius: 3px; }
+  .sb-nav-scroll::-webkit-scrollbar-thumb:hover { background: #a0aec0; }
+  .sb-nav-scroll::-webkit-scrollbar-track { background: #f7f8fa; }
+  .sb-pinned-bottom { flex-shrink: 0; }
+
+  .sb-nav-label {
+    font-size: 10px; font-weight: 700; color: #a0aec0; letter-spacing: 0.08em;
+    text-transform: uppercase; padding: 14px 16px 6px;
+  }
+  .sb-back-link {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 13px; color: #4a5568; font-weight: 500;
+    padding: 8px 16px; text-decoration: none; transition: color 0.15s;
+  }
+  .sb-back-link:hover { color: #2d4af5; }
+  .sb-back-link i { font-size: 11px; }
+
+  .sb-divider { height: 1px; background: #f0f2f7; margin: 6px 0; }
+
+  /* Tab nav links */
+  .sb-tab-nav { list-style: none; padding: 4px 8px 8px; margin: 0; }
+  .sb-tab-nav li { position: relative; }
+  .sb-tab-btn {
+    display: flex; align-items: center; gap: 9px; width: 100%;
+    background: none; border: none; cursor: pointer; text-align: left;
+    padding: 9px 10px; border-radius: 8px; font-size: 13px; color: #4a5568;
+    font-weight: 500; transition: all 0.15s; min-height: 40px;
+  }
+  .sb-tab-btn:hover  { background: #f0f4ff; color: #2d4af5; }
+  .sb-tab-btn.active { background: #eef1ff; color: #2d4af5; font-weight: 600; }
+  .sb-tab-btn i.tab-icon { width: 16px; text-align: center; font-size: 13px; flex-shrink: 0; }
+  .sb-tab-btn .chevron { margin-left: auto; font-size: 10px; transition: transform 0.2s; }
+  .sb-tab-btn.open .chevron { transform: rotate(180deg); }
+
+  /* Collapsible sub-list (Order of Liquidity children) */
+  .sub-dot {
+    display: inline-block; width: 6px; height: 6px;
+    border-radius: 50%; background: #c3d0f7;
+    margin-right: 8px; flex-shrink: 0;
+  }
+  .sb-sub-nav {
+    list-style: none; padding: 2px 0 2px 28px; margin: 0;
+    overflow: hidden; max-height: 0; transition: max-height 0.3s ease;
+  }
+  .sb-sub-nav.open { max-height: 600px; }
+  .sb-sub-btn {
+    display: flex; align-items: center; gap: 8px; width: 100%;
+    background: none; border: none; cursor: pointer; text-align: left;
+    padding: 7px 10px; border-radius: 7px; font-size: 12.5px; color: #718096;
+    font-weight: 500; transition: all 0.15s; min-height: 36px;
+  }
+  .sb-sub-btn:hover  { background: #f0f4ff; color: #2d4af5; }
+  .sb-sub-btn.active { background: #eef1ff; color: #2d4af5; font-weight: 600; }
+
+  /* Progress section */
+  .sb-progress {
+    padding: 12px 16px; border-top: 1px solid #f0f2f7; margin-top: auto;
+  }
+  .sb-progress-label { font-size: 11px; color: #a0aec0; font-weight: 600; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .sb-progress-bar { background: #e8ecf0; border-radius: 4px; height: 5px; margin-bottom: 6px; overflow: hidden; }
+  .sb-progress-fill { background: #2d4af5; border-radius: 4px; height: 100%; transition: width 0.3s; }
+  .sb-progress-text { font-size: 12px; color: #4a5568; font-weight: 600; }
+
+  /* User card at bottom of sidebar */
+  .sb-user {
+    padding: 12px 16px; border-top: 1px solid #f0f2f7; display: flex;
+    align-items: center; gap: 10px;
+  }
+  .sb-avatar {
+    width: 32px; height: 32px; border-radius: 8px; background: #2d4af5;
+    color: #fff; font-weight: 700; font-size: 12px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .sb-username { font-size: 12.5px; font-weight: 600; color: #1f334a; }
+  .sb-role     { font-size: 11px; color: #a0aec0; }
+  .sb-logout {
+    margin-left: auto; font-size: 12px; color: #a0aec0;
+    text-decoration: none; padding: 4px 6px; border-radius: 6px;
+    transition: all 0.15s;
+  }
+  .sb-logout:hover { color: #e53e3e; background: #fff5f5; }
+
+  /* ══════════════════════════════════════════════════
+     MAIN FORM AREA
+  ══════════════════════════════════════════════════ */
+  .form-main {
+    flex: 1; overflow-y: auto; padding: 24px 28px;
+  }
+  .form-main::-webkit-scrollbar { width: 5px; }
+  .form-main::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 3px; }
+
+  /* AI Banner */
+  .ai-banner {
+    background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px;
+    padding: 12px 16px; margin-bottom: 20px;
+    display: flex; align-items: flex-start; gap: 12px;
+  }
+  .ai-banner-icon {
+    width: 32px; height: 32px; background: #2d4af5; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 14px; flex-shrink: 0;
+  }
+  .ai-banner-body { flex: 1; }
+  .ai-banner-body strong { font-size: 13.5px; color: #1e3a8a; display: block; margin-bottom: 2px; }
+  .ai-banner-body p { font-size: 12.5px; color: #3b82f6; margin: 0; }
+  .ai-dismiss {
+    background: none; border: 1.5px solid #93c5fd; border-radius: 7px;
+    padding: 5px 12px; font-size: 12.5px; color: #3b82f6; font-weight: 600;
+    cursor: pointer; transition: all 0.15s; white-space: nowrap; flex-shrink: 0;
+  }
+  .ai-dismiss:hover { background: #dbeafe; }
+
+  /* Form section cards */
+  .form-section-card {
+    background: #fff; border-radius: 12px; border: 1px solid #e8ecf0;
+    margin-bottom: 20px; overflow: hidden;
+  }
+  .form-section-header {
+    display: flex; align-items: center; gap: 14px;
+    padding: 18px 22px; border-bottom: 1px solid #f0f2f7;
+  }
+  .section-icon {
+    width: 38px; height: 38px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; flex-shrink: 0;
+  }
+  .section-icon.blue   { background: #eff6ff; color: #3b82f6; }
+  .section-icon.green  { background: #f0fff4; color: #38a169; }
+  .section-icon.orange { background: #fff7ed; color: #f6ad55; }
+  .section-icon.purple { background: #f5f3ff; color: #8b5cf6; }
+  .section-header-text h5 { font-size: 15px; font-weight: 700; color: #1f334a; margin: 0 0 2px; }
+  .section-header-text p  { font-size: 12.5px; color: #a0aec0; margin: 0; }
+  .form-section-body { padding: 22px; }
+
+  /* Field row styling */
+  .field-row   { margin-bottom: 18px; }
+  .field-label {
+    font-size: 11px; font-weight: 700; color: #718096;
+    text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .required-star { color: #e53e3e; }
+  .ai-tag {
+    background: #eff6ff; color: #3b82f6; border-radius: 4px;
+    padding: 1px 6px; font-size: 10px; font-weight: 700; letter-spacing: 0.03em;
+  }
+  .verified-tag {
+    position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+    font-size: 12px; color: #38a169; font-weight: 600;
+    display: flex; align-items: center; gap: 4px; pointer-events: none;
+  }
+  .input-wrap { position: relative; }
+
+  /* Error nav */
+  .error-nav-container {
+    position: fixed; bottom: 20px; right: 20px; z-index: 500;
+    background: #e53e3e; color: #fff; border-radius: 10px;
+    padding: 10px 14px; display: none; align-items: center; gap: 10px;
+    box-shadow: 0 4px 16px rgba(229,62,62,0.3); font-size: 13px;
+  }
+  .error-nav-container.show { display: flex; }
+  .error-count-badge { font-weight: 700; }
+  .error-nav-btn {
+    background: rgba(255,255,255,0.2); border: none; border-radius: 6px;
+    color: #fff; padding: 4px 10px; font-size: 12px; cursor: pointer;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .error-nav-btn:hover { background: rgba(255,255,255,0.3); }
+
+  /* Calc status badge */
+  .calc-status-badge {
+    position: fixed; top: 130px; right: 20px; z-index: 400;
+    background: #2d4af5; color: #fff; border-radius: 8px;
+    padding: 8px 14px; display: none; align-items: center; gap: 8px;
+    font-size: 12.5px; box-shadow: 0 4px 12px rgba(45,74,245,0.3);
+  }
+  .calc-status-badge.show { display: flex; }
+
+  /* Bottom bar */
+  .form-bottom-bar {
+    position: fixed; bottom: 0; left: 220px; right: 0; z-index: 180;
+    height: 52px; background: #fff; border-top: 1px solid #e8ecf0;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 28px; font-size: 13px; color: #a0aec0;
+  }
+  .form-bottom-bar .section-info { font-weight: 500; }
+  .form-bottom-actions { display: flex; align-items: center; gap: 10px; }
+  .btn-prev {
+    background: #fff; border: 1.5px solid #e2e8f0; border-radius: 8px;
+    padding: 8px 16px; font-size: 13px; font-weight: 600; color: #4a5568;
+    cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.15s;
+  }
+  .btn-prev:hover { border-color: #2d4af5; color: #2d4af5; }
+  .btn-next {
+    background: #2d4af5; color: #fff; border: none; border-radius: 8px;
+    padding: 8px 18px; font-size: 13px; font-weight: 600;
+    cursor: pointer; display: flex; align-items: center; gap: 6px; transition: background 0.15s;
+  }
+  .btn-next:hover { background: #1d3ae0; }
+
+  /* Adjust main for bottom bar */
+  .form-main { padding-bottom: 70px; }
+
+  /* ══ RESPONSIVE ══ */
+  @media (max-width: 900px) {
+    .step-label { display: none; }
+    .stepper-item + .stepper-item::before { width: 16px; }
+  }
+  @media (max-width: 768px) {
+    .form-sidebar { display: none; }
+    .form-bottom-bar { left: 0; }
+    .form-main { padding: 16px 14px 70px; }
+    .step-bar { padding: 0 12px; }
+    .company-chip span { display: none; }
+    .btn-validate span, .btn-export span { display: none; }
+  }
+
+  .form-layout {
+  display: flex;
+  height: calc(100vh - 120px);
+}
+
+.form-main {
+  width: 60%;
+  overflow-y: auto;
+}
+
+.pdf-viewer-panel {
+  width: 40%;
+  border-left: 1px solid #ddd;
+  background: #f9f9f9;
+  height: 100%;
+  display: none;
+}
+
+.pdf-viewer-panel iframe {
+  width: 100%;
+  height: 100%;
+}
+
+.no-pdf {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: #888;
+}
+  </style>
+</head>
+<body>
+
+<!-- ══ TOP NAVBAR ══════════════════════════════════ -->
+<nav class="top-navbar">
+  <div class="brand">
+    <img src="{% static 'fintagapp/img/logo.png' %}" alt="XBERRA Tagger">
+  </div>
+  <div class="stepper-scroll-wrap">
+    <button class="stepper-arrow left" id="stepperLeft" onclick="scrollStepper(-1)" title="Scroll left">
+      <i class="fas fa-chevron-left"></i>
+    </button>
+    <div class="stepper-scroll" id="stepperScroll">
+      <ul class="stepper-nav" role="tablist">
+      {% for tab in tabs %}
+      <li class="stepper-item">
+        <button class="stepper-link {% if forloop.first %}active{% endif %}"
+          data-tab="{{ tab.code }}"
+          data-tab-index="{{ forloop.counter }}"
+          onclick="switchToTab('{{ tab.code }}', this)"
+          type="button">
+          <span class="step-circle-wrap">
+            <span class="step-circle">{{ forloop.counter }}</span>
+          </span>
+          <span class="step-label">{{ tab.label }}</span>
+        </button>
+      </li>
+      {% endfor %}
+      </ul>
+    </div><!-- /stepper-scroll -->
+    <button class="stepper-arrow right" id="stepperRight" onclick="scrollStepper(1)" title="Scroll right">
+      <i class="fas fa-chevron-right"></i>
+    </button>
+  </div><!-- /stepper-scroll-wrap -->
+</nav>
+
+<!-- ══ STEP BAR ════════════════════════════════════ -->
+<div class="step-bar">
+  <div class="step-bar-left">
+    <div class="company-chip">
+      <i class="fas fa-building"></i>
+      <span>{{ values.entity_name|default:filing_job.company_name }}</span>
+    </div>
+    <div class="autosave-badge" id="autosaveBadge">
+      <i class="fas fa-check-circle"></i> Auto-saved
+    </div>
+  </div>
+  <div class="step-bar-actions">
+    <button class="btn-validate" onclick="validateFilingJob()">
+      <i class="far fa-circle-check"></i> <span>Validate</span>
+    </button>
+    <a href="{% url 'validation_report' filing_job.id %}" class="btn-export" id="btnViewReport" style="display: {% if filing_job.status == 'validated' or filing_job.status == 'error' %}flex{% else %}none{% endif %}; text-decoration: none;" target="_blank">
+      <i class="fas fa-chart-bar"></i> <span>View Report</span>
+    </a>
+    <!-- <button class="btn-validate" onclick="togglePdfPanel()">
+  <i class="fas fa-file-pdf"></i> <span>Toggle PDF</span>
+</button> -->
+    <button class="btn-save-continue" onclick="saveFilingJob()">
+      Save &amp; Continue <i class="fas fa-arrow-right"></i>
+    </button>
+  </div>
+</div>
+
+<!-- ══ PAGE LAYOUT ════════════════════════════════ -->
+<div class="form-layout d-flex">
+
+  <!-- LEFT SIDEBAR -->
+  <div class="form-sidebar">
+    <div class="sb-nav-scroll">
+      <div class="sb-nav-label">Navigation</div>
+      <a href="{% url 'filing_jobs' %}" class="sb-back-link">
+        <i class="fas fa-arrow-left"></i> All Filings
+      </a>
+      <div class="sb-divider"></div>
+
+      <ul class="sb-tab-nav" id="sidebarTabNav">
+
+      {# ─── Define which codes are "top-level" vs sub-tabs ─── #}
+      {# Top-level: 10000000, 11000000, 12000000, 13000000,     #}
+      {#            21000000,21100000,21200000,22000000,22100000 #}
+      {#            23000000,23100000,90050000                   #}
+      {# Order of Liquidity parent: 39000000                    #}
+      {# All remaining codes go inside the collapsible          #}
+
+      {% for tab in tabs %}
+      {% if tab.code == '10000000' %}
+      <li>
+        <button class="sb-tab-btn {% if forloop.first %}active{% endif %}"
+          data-tab-target="{{ tab.code }}"
+          onclick="switchToTab('{{ tab.code }}', this)">
+          <i class="tab-icon fas fa-circle-info"></i>Filing Information
+        </button>
+      </li>
+      {% elif tab.code == '11000000' %}
+      <li>
+        <button class="sb-tab-btn" data-tab-target="{{ tab.code }}"
+          onclick="switchToTab('{{ tab.code }}', this)">
+          <i class="tab-icon far fa-file-alt"></i>Financial Statements
+        </button>
+      </li>
+      {% elif tab.code == '12000000' %}
+      <li>
+        <button class="sb-tab-btn" data-tab-target="{{ tab.code }}"
+          onclick="switchToTab('{{ tab.code }}', this)">
+          <i class="tab-icon far fa-user"></i>Statement by Directors
+        </button>
+      </li>
+      {% elif tab.code == '13000000' %}
+      <li>
+        <button class="sb-tab-btn" data-tab-target="{{ tab.code }}"
+          onclick="switchToTab('{{ tab.code }}', this)">
+          <i class="tab-icon far fa-check-square"></i>Auditors' Report
+        </button>
+      </li>
+      {% elif tab.code == '14000000' %}
+        <li>
+        <button class="sb-tab-btn"
+            data-tab-target="{{ tab.code }}"
+            onclick="switchToTab('{{ tab.code }}', this)">
+            <i class="tab-icon fas fa-file"></i>{{ tab.label }}
+        </button>
+        </li>
+      {% elif tab.code == '21000000' or tab.code == '21100000' or tab.code == '21200000' %}
+      <li>
+        <button class="sb-tab-btn" data-tab-target="{{ tab.code }}"
+          onclick="switchToTab('{{ tab.code }}', this)">
+          <i class="tab-icon fas fa-dollar-sign"></i>Financial Position
+        </button>
+      </li>
+      {% elif tab.code == '22000000' or tab.code == '22100000' %}
+      <li>
+        <button class="sb-tab-btn" data-tab-target="{{ tab.code }}"
+          onclick="switchToTab('{{ tab.code }}', this)">
+          <i class="tab-icon fas fa-chart-line"></i>{{ tab.label }}
+        </button>
+      </li>
+      {% elif tab.code == '23000000' or tab.code == '23100000' %}
+      <li>
+        <button class="sb-tab-btn" data-tab-target="{{ tab.code }}"
+          onclick="switchToTab('{{ tab.code }}', this)">
+          <i class="tab-icon fas fa-water"></i>Statement of Cash Flows
+        </button>
+      </li>
+      {% elif tab.code == '90050000' %}
+      <li>
+        <button class="sb-tab-btn" data-tab-target="{{ tab.code }}"
+          onclick="switchToTab('{{ tab.code }}', this)">
+          <i class="tab-icon fas fa-balance-scale"></i>Financial Position
+        </button>
+      </li>
+      {% elif tab.code == '39000000' %}
+      {# ── Order of Liquidity collapsible — renders ALL remaining note tabs inside ── #}
+      <li>
+        <button class="sb-tab-btn" id="liquidityParentBtn"
+          data-tab-target="{{ tab.code }}"
+          onclick="toggleLiquidity(this, '{{ tab.code }}')"
+          aria-expanded="false">
+          <i class="tab-icon fas fa-wave-square"></i>Order of Liquidity
+          <i class="fas fa-chevron-down chevron"></i>
+        </button>
+        <ul class="sb-sub-nav" id="liquiditySubNav">
+          {# First sub-item: the Liquidity tab itself #}
+          <li>
+            <button class="sb-sub-btn" data-tab-target="{{ tab.code }}"
+              onclick="switchToTab('{{ tab.code }}', this, true)">
+              <span class="sub-dot"></span>{{ tab.label }}
+            </button>
+          </li>
+          {# Remaining note tabs (all codes after 39000000 in the loop) — rendered via second pass #}
+          {% for note_tab in tabs %}
+          {% if note_tab.code != '10000000' and note_tab.code != '11000000' and note_tab.code != '12000000' and note_tab.code != '13000000' and note_tab.code != '21000000' and note_tab.code != '21100000' and note_tab.code != '21200000' and note_tab.code != '22000000' and note_tab.code != '22100000' and note_tab.code != '23000000' and note_tab.code != '23100000' and note_tab.code != '90050000' and note_tab.code != '39000000' %}
+          <li>
+            <button class="sb-sub-btn" data-tab-target="{{ note_tab.code }}"
+              onclick="switchToTab('{{ note_tab.code }}', this, true)">
+              <span class="sub-dot"></span>{{ note_tab.label }}
+            </button>
+          </li>
+          {% endif %}
+          {% endfor %}
+        </ul>
+      </li>
+      {% endif %}
+      {% endfor %}
+
+      </ul>
+    </div><!-- /sb-nav-scroll -->
+
+    <!-- pinned bottom: progress + user -->
+    <div class="sb-pinned-bottom">
+    <!-- Progress -->
+    <div class="sb-progress">
+      <div class="sb-progress-label">Form completion</div>
+      <div class="sb-progress-bar">
+        <div class="sb-progress-fill" id="sbProgressFill" style="width:16.6%;"></div>
+      </div>
+      <div class="sb-progress-text" id="sbProgressText">1 of {% if tabs %}{{ tabs|length }}{% else %}6{% endif %} sections</div>
+    </div>
+
+    <!-- User card -->
+    <div class="sb-user">
+      <div class="sb-avatar">AD</div>
+      <div>
+        <div class="sb-username">{{ request.user.get_full_name|default:request.user.username }}</div>
+        <div class="sb-role">Super Admin</div>
+      </div>
+      <a href="{% url 'logout' %}" class="sb-logout" title="Logout">
+        <i class="fas fa-sign-out-alt"></i>
+      </a>
+    </div><!-- /sb-user -->
+    </div><!-- /sb-pinned-bottom -->
+  </div><!-- /form-sidebar -->
+
+  <!-- MAIN FORM -->
+  <div class="form-main" id="formMainArea">
+
+    <!-- AI Auto-fill Banner -->
+    <!-- <div class="ai-banner" id="aiBanner">
+      <div class="ai-banner-icon"><i class="fas fa-magic"></i></div>
+      <div class="ai-banner-body">
+        <strong>AI auto-filled 6 fields from your uploaded document</strong>
+        <p>Entity name, UEN, period dates, XBRL type and currency were extracted automatically. Please review and confirm.</p>
+      </div>
+      <button class="ai-dismiss" onclick="document.getElementById('aiBanner').style.display='none'">Dismiss</button>
+    </div> -->
+
+    <!-- FORM -->
+    <form id="filingForm">
+      <input type="hidden" id="filing_job_id" name="filing_job_id" value="{{ filing_job.id }}">
+      <div class="tab-content">
+        {% for tab in tabs %}
+        <div class="tab-pane {% if forloop.first %}show active{% endif %}"
+             id="tab-{{ tab.code }}" role="tabpanel">
+          {% include "fintagapp/filing-forms/tabs/tab_"|add:tab.code|add:".html" %}
+        </div>
+        {% endfor %}
+      </div>
+    </form>
+
+  </div><!-- /form-main -->
+  <!-- RIGHT PDF VIEWER -->
+<div class="pdf-viewer-panel" id="pdfViewerPanel">
+  {% if pdf_path %}
+    <iframe 
+      src="{{ pdf_path }}" 
+      style="width:100%; height:100%; border:none;">
+    </iframe>
+  {% else %}
+    <div class="no-pdf">
+      <i class="fas fa-file-pdf"></i>
+      <p>No PDF available</p>
+    </div>
+  {% endif %}
+</div>
+</div><!-- /form-layout -->
+
+<!-- ══ BOTTOM BAR ═════════════════════════════════ -->
+<div class="form-bottom-bar">
+  <span class="section-info" id="bottomSectionInfo">
+    <i class="far fa-clock" style="margin-right:5px;"></i>
+    Section 1 of {% if tabs %}{{ tabs|length }}{% else %}6{% endif %} — {% if tabs %}{{ tabs.0.label }}{% endif %}
+  </span>
+  <div class="form-bottom-actions">
+    <button class="btn-prev" id="btnPrev" onclick="navigateSection(-1)">
+      <i class="fas fa-arrow-left"></i> Previous
+    </button>
+    <button class="btn-next" id="btnNext" onclick="navigateSection(1)">
+      Next Section <i class="fas fa-arrow-right"></i>
+    </button>
+  </div>
+</div>
+
+<!-- Error Navigator -->
+<div class="error-nav-container" id="errorNavContainer">
+  <span class="error-count-badge" id="errorCountBadge">0 errors</span>
+  <button class="error-nav-btn" onclick="navigateErrors('prev')">
+    <i class="fas fa-chevron-up"></i> Prev
+  </button>
+  <button class="error-nav-btn" onclick="navigateErrors('next')">
+    <i class="fas fa-chevron-down"></i> Next
+  </button>
+</div>
+
+<!-- Calc Status Badge -->
+<div class="calc-status-badge" id="calcStatusBadge">
+  <span class="spinner-border spinner-border-sm text-white" role="status"></span>
+  <span id="calcStatusText">Calculating...</span>
+</div>
+
+<!-- Calc Breakdown Modal -->
+<div class="modal fade" id="calcBreakdownModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fas fa-calculator me-2"></i>Calculation Breakdown</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="calcBreakdownContent"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+<input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+<div class="modal fade" id="footnoteModal">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+
+      <div class="modal-header">
+        <h5 class="modal-title">Footnote Editor</h5>
+        
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+       </div>
+
+      <div class="modal-body">
+
+        <table class="table" id="footnoteTable">
+          <thead>
+            <tr>
+                <th>Label</th>
+                <th>Group (Current)</th>
+                <th>Group (Prev)</th>
+                <th>Company (Current)</th>
+                <th>Company (Prev)</th>
+                <th></th>
+            </tr>
+            </thead>
+          <tbody></tbody>
+          <tfoot>
+    <tr class="table-secondary fw-bold">
+      <td>Total</td>
+      <td id="total-gc">-</td>
+      <td id="total-gp">-</td>
+      <td id="total-cc">-</td>
+      <td id="total-cp">-</td>
+      <td></td>
+    </tr>
+  </tfoot>
+        </table>
+
+        <button id="addRow" class="btn btn-sm btn-success">+ Add Row</button>
+
+      </div>
+
+      <div class="modal-footer">
+        <button id="saveFootnote" class="btn btn-primary">Save</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+function togglePdfPanel() {
+  const panel = document.getElementById("pdfViewerPanel");
+  const isHidden = panel.style.display === "none" || panel.style.display === "";
+  panel.style.display = isHidden ? "block" : "none";
+}
+</script>
+<script>
+    function updateTotals() {
+    let gc = 0, gp = 0, cc = 0, cp = 0;
+
+    $("#footnoteTable tbody tr").each(function () {
+        gc += parseFloat($(this).find(".gc").val().replace(/,/g, '')) || 0;
+        gp += parseFloat($(this).find(".gp").val().replace(/,/g, '')) || 0;
+        cc += parseFloat($(this).find(".cc").val().replace(/,/g, '')) || 0;
+        cp += parseFloat($(this).find(".cp").val().replace(/,/g, '')) || 0;
+    });
+
+    const fmt = v => v !== 0 ? v.toLocaleString() : '-';
+    $("#total-gc").text(fmt(gc));
+    $("#total-gp").text(fmt(gp));
+    $("#total-cc").text(fmt(cc));
+    $("#total-cp").text(fmt(cp));
+}
+    function getCSRFToken() {
+    return document.querySelector('[name=csrfmiddlewaretoken]').value;
+}
+    function getJobIdFromUrl() {
+    let match = window.location.pathname.match(/filing_job_form\/(\d+)\//);
+    return match ? match[1] : null;
+}
+$(document).on("click", ".footnote-btn", function () {
+    const fieldKey = $(this).data("key");
+    
+    let jobId = getJobIdFromUrl();
+    $("#footnoteModal").data("field-key", fieldKey);
+
+    loadFootnote(fieldKey,jobId);
+
+    $("#footnoteModal").modal("show");
+});
+$(document).on("input", "#footnoteTable tbody input", function () {
+    updateTotals();
+});
+$(document).on("click", ".remove", function () {
+    $(this).closest("tr").remove();
+    updateTotals();
+});
+function resetTotals() {
+    $("#total-gc").text('-');
+    $("#total-gp").text('-');
+    $("#total-cc").text('-');
+    $("#total-cp").text('-');
+}
+function loadFootnote(fieldKey,jobId) {
+    $.get(`/api/get-footnote/?field_key=${fieldKey}&job_id=${jobId}`, function (res) {
+        let tbody = $("#footnoteTable tbody");
+        tbody.empty();
+        resetTotals();
+        res.lines.forEach(line => {
+            tbody.append(rowHtml(line));
+            updateTotals();
+        });
+    });
+}
+function rowHtml(line={}) {
+    return `
+    <tr>
+        <td><input class="form-control label" value="${line.label || ''}"></td>
+        <td><input class="form-control gc" value="${line.group_current || ''}"></td>
+        <td><input class="form-control gp" value="${line.group_previous || ''}"></td>
+        <td><input class="form-control cc" value="${line.company_current || ''}"></td>
+        <td><input class="form-control cp" value="${line.company_previous || ''}"></td>
+        <td><button class="btn btn-danger remove">X</button></td>
+    </tr>`;
+}
+$("#addRow").click(function () {
+    $("#footnoteTable tbody").append(rowHtml());
+    updateTotals();
+});
+
+$("#saveFootnote").click(function () {
+    let rows = [];
+
+    $("#footnoteTable tbody tr").each(function () {
+        rows.push({
+            label: $(this).find(".label").val(),
+            group_current: $(this).find(".gc").val(),
+            group_previous: $(this).find(".gp").val(),
+            company_current: $(this).find(".cc").val(),
+            company_previous: $(this).find(".cp").val()
+        });
+    });
+    let jobId = getJobIdFromUrl(); 
+    $.ajax({
+    url: "/api/save_footnote/",
+    type: "POST",
+    data: {
+        field_key: $("#footnoteModal").data("field-key"),
+        rows: JSON.stringify(rows),
+        filing_job_id: jobId
+    },
+    headers: {
+        "X-CSRFToken": getCSRFToken()
+    },
+    success: function (res) {
+        alert("Saved!");
+
+        console.log("Totals:", res.totals);
+
+        $("#footnoteModal").modal("hide");
+    }
+});
+});
+/* ── Vanilla tab switcher — bypasses Bootstrap entirely ── */
+function showTab(code) {
+  console.log('it happend')
+  document.querySelectorAll('.tab-pane').forEach(p => {
+    p.classList.remove('xb-active', 'show', 'active');
+  });
+  // Show target
+  const target = document.getElementById('tab-' + code);
+  if (target) target.classList.add('xb-active', 'show', 'active');
+  // Update stepper active
+  document.querySelectorAll('.stepper-link').forEach(b => {
+    b.classList.toggle('active', b.dataset.tab === code);
+  });
+  // Update sidebar active
+  document.querySelectorAll('.sb-tab-btn, .sb-sub-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.tabTarget === code);
+  });
+  // Scroll active stepper into view
+  const activeBtn = document.querySelector(`.stepper-link[data-tab="${code}"]`);
+  const scroll = document.getElementById('stepperScroll');
+  if (activeBtn && scroll) {
+    scroll.scrollTo({ left: activeBtn.offsetLeft - scroll.clientWidth/2 + activeBtn.clientWidth/2, behavior: 'smooth' });
+  }
+}
+
+// Initialize: show first tab on load and set currentTabIndex
+document.addEventListener('DOMContentLoaded', () => {
+  if (ALL_TABS.length > 0) {
+    currentTabIndex = 0;
+    showTab(ALL_TABS[0]);
+    updateProgress();
+    updateBottomBar();
+  }
+});
+</script>
+<script src="{% static 'js/calculation-engine.js' %}"></script>
+
+<!-- ══ SIDEBAR + STEPPER SYNC JS ══════════════════ -->
+<script>
+// Stepper scroll arrows
+function scrollStepper(dir) {
+  const el = document.getElementById('stepperScroll');
+  if (el) el.scrollBy({ left: dir * 220, behavior: 'smooth' });
+}
+// Auto-scroll active tab into view in stepper
+function scrollActiveTabIntoView() {
+  const active = document.querySelector('.stepper-link.active');
+  const scroll = document.getElementById('stepperScroll');
+  if (active && scroll) {
+    const offset = active.offsetLeft - scroll.clientWidth / 2 + active.clientWidth / 2;
+    scroll.scrollTo({ left: offset, behavior: 'smooth' });
+  }
+}
+
+// All tabs array from Django
+const ALL_TABS = [{% for tab in tabs %}"{{ tab.code }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+const ALL_TAB_LABELS = Object.fromEntries([{% for tab in tabs %}["{{ tab.code }}", "{{ tab.label }}"]{% if not forloop.last %},{% endif %}{% endfor %}]);
+let currentTabIndex = 0;
+const TOTAL_SECTIONS = ALL_TABS.length;
+
+// Switch tab — updates both stepper + sidebar
+function switchToTab(tabCode, clickedBtn, isSub) {
+  // Show the tab pane
+  showTab(tabCode);
+
+  // Update sidebar active state
+  document.querySelectorAll('.sb-tab-btn, .sb-sub-btn').forEach(b => b.classList.remove('active'));
+  if (clickedBtn) {
+    clickedBtn.classList.add('active');
+  } else {
+    // No explicit button passed — find it by data-tab-target
+    const found = document.querySelector(
+      `.sb-tab-btn[data-tab-target="${tabCode}"], .sb-sub-btn[data-tab-target="${tabCode}"]`
+    );
+    if (found) found.classList.add('active');
+  }
+
+  // Track current index and refresh UI
+  currentTabIndex = ALL_TABS.indexOf(tabCode);
+  if (currentTabIndex === -1) currentTabIndex = 0;
+  updateProgress();
+  updateBottomBar();
+  scrollActiveTabIntoView();
+  if (window.calculationEngine) {
+    window.calculationEngine.loadTabCalculations(tabCode).then(() => {
+      window.calculationEngine.markCalculatedFields();
+      window.calculationEngine.initializeFieldValues();
+    });
+  }
+}
+
+// Toggle Order of Liquidity collapsible in sidebar
+function toggleLiquidity(btn, tabCode) {
+  const subNav   = document.getElementById('liquiditySubNav');
+  const isOpen   = subNav.classList.contains('open');
+
+  if (isOpen) {
+    subNav.classList.remove('open');
+    btn.classList.remove('open');
+    btn.setAttribute('aria-expanded', 'false');
+  } else {
+    subNav.classList.add('open');
+    btn.classList.add('open');
+    btn.setAttribute('aria-expanded', 'true');
+    switchToTab(tabCode, btn, true);
+  }
+}
+
+// Previous / Next navigation
+function navigateSection(dir) {
+  const newIndex = Math.max(0, Math.min(TOTAL_SECTIONS - 1, currentTabIndex + dir));
+  if (newIndex === currentTabIndex) return;
+  const targetCode = ALL_TABS[newIndex];
+
+  // Find the sidebar button for this tab
+  const sidebarBtn = document.querySelector(
+    `.sb-tab-btn[data-tab-target="${targetCode}"], .sb-sub-btn[data-tab-target="${targetCode}"]`
+  );
+
+  // If it's a sub-tab inside Order of Liquidity, open the collapsible first
+  const isSubTab = sidebarBtn && sidebarBtn.closest('#liquiditySubNav') !== null;
+  if (isSubTab) {
+    const subNav   = document.getElementById('liquiditySubNav');
+    const parentBtn = document.getElementById('liquidityParentBtn');
+    if (subNav && !subNav.classList.contains('open')) {
+      subNav.classList.add('open');
+      if (parentBtn) { parentBtn.classList.add('open'); parentBtn.setAttribute('aria-expanded', 'true'); }
+    }
+  }
+
+  switchToTab(targetCode, sidebarBtn, isSubTab);
+
+  // Scroll form to top on navigation
+  const mainArea = document.getElementById('formMainArea');
+  if (mainArea) mainArea.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function updateProgress() {
+  const pct = Math.round(((currentTabIndex + 1) / TOTAL_SECTIONS) * 100);
+  const fill = document.getElementById('sbProgressFill');
+  const txt  = document.getElementById('sbProgressText');
+  if (fill) fill.style.width = pct + '%';
+  if (txt)  txt.textContent = `${currentTabIndex + 1} of ${TOTAL_SECTIONS} sections`;
+}
+
+function updateBottomBar() {
+  const label = ALL_TAB_LABELS[ALL_TABS[currentTabIndex]] || '';
+  const info  = document.getElementById('bottomSectionInfo');
+  if (info) info.innerHTML = `<i class="far fa-clock" style="margin-right:5px;"></i>Section ${currentTabIndex + 1} of ${TOTAL_SECTIONS} — ${label}`;
+
+  const prev = document.getElementById('btnPrev');
+  const next = document.getElementById('btnNext');
+
+  // Previous: disabled look on first section
+  if (prev) {
+    const isFirst = currentTabIndex === 0;
+    prev.style.opacity        = isFirst ? '0.4' : '1';
+    prev.style.pointerEvents  = isFirst ? 'none' : 'auto';
+    prev.style.cursor         = isFirst ? 'default' : 'pointer';
+  }
+
+  // Next: changes label to "Finish" on last section
+  if (next) {
+    const isLast = currentTabIndex === TOTAL_SECTIONS - 1;
+    next.innerHTML = isLast
+      ? 'Finish <i class="fas fa-check" style="margin-left:6px;"></i>'
+      : 'Next Section <i class="fas fa-arrow-right" style="margin-left:6px;"></i>';
+    next.style.background = isLast ? '#38a169' : '';
+  }
+}
+
+// Sync stepper clicks → sidebar
+document.querySelectorAll('.stepper-link').forEach(btn => {
+  btn.addEventListener('click', function() {
+    const code = this.dataset.tab;
+    const sidebarBtn = document.querySelector(`.sb-tab-btn[data-tab-target="${code}"], .sb-sub-btn[data-tab-target="${code}"]`);
+    document.querySelectorAll('.sb-tab-btn, .sb-sub-btn').forEach(b => b.classList.remove('active'));
+    if (sidebarBtn) sidebarBtn.classList.add('active');
+    currentTabIndex = ALL_TABS.indexOf(code);
+
+    // Auto-open liquidity panel if stepper tab is index >= 5
+    if (currentTabIndex >= 5) {
+      const subNav = document.getElementById('liquiditySubNav');
+      const parentBtn = document.getElementById('liquidityParentBtn');
+      if (!subNav.classList.contains('open')) {
+        subNav.classList.add('open');
+        if (parentBtn) { parentBtn.classList.add('open'); parentBtn.setAttribute('aria-expanded','true'); }
+      }
+    }
+    updateProgress();
+    updateBottomBar();
+  });
+});
+
+// Autosave indicator
+function showAutosave() {
+  const badge = document.getElementById('autosaveBadge');
+  if (!badge) return;
+  badge.style.color = '#38a169';
+  badge.innerHTML = '<i class="fas fa-check-circle"></i> Auto-saved';
+  clearTimeout(badge._t);
+}
+function showSaving() {
+  const badge = document.getElementById('autosaveBadge');
+  if (!badge) return;
+  badge.style.color = '#f6ad55';
+  badge.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving…';
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  updateProgress();
+  updateBottomBar();
+  initOrderOfLiquidityCollapsibles();
+});
+
+/* ── Order of Liquidity (and any tab with h3 sections) collapsible ── */
+function initOrderOfLiquidityCollapsibles() {
+  // Target: the tab pane for Order of Liquidity / Notes tabs
+  // We collapse every tab that has h3 headings inside .form-panel
+  document.querySelectorAll('.tab-pane').forEach(pane => {
+    const panel = pane.querySelector('.form-panel');
+    if (!panel) return;
+
+    // Get all direct h3 elements inside the panel
+    const h3s = Array.from(panel.querySelectorAll(':scope > h3'));
+    if (h3s.length === 0) return; // no sub-sections, skip
+
+    h3s.forEach((h3, idx) => {
+      // Collect all sibling nodes between this h3 and the next h3 (or end)
+      const siblings = [];
+      let node = h3.nextElementSibling;
+      while (node && node.tagName !== 'H3') {
+        siblings.push(node);
+        node = node.nextElementSibling;
+      }
+
+      // Build wrapper
+      const wrapper  = document.createElement('div');
+      wrapper.className = 'ol-collapse-section';
+
+      const trigger  = document.createElement('button');
+      trigger.type   = 'button';
+      trigger.className = 'ol-trigger' + (idx === 0 ? ' open' : '');
+      trigger.innerHTML = `
+        <span class="ol-trigger-left">
+          <span class="ol-trigger-icon"><i class="fas fa-list-ol"></i></span>
+          <span>${h3.textContent.trim()}</span>
+        </span>
+        <i class="fas fa-chevron-down ol-arrow"></i>`;
+
+      const body = document.createElement('div');
+      body.className = 'ol-collapse-body' + (idx === 0 ? ' open' : '');
+
+      // Move h4 + rows into the body
+      siblings.forEach(s => body.appendChild(s));
+
+      // Insert before h3, then hide original h3
+      h3.parentNode.insertBefore(wrapper, h3);
+      h3.style.display = 'none'; // keep in DOM for validation targeting
+      wrapper.appendChild(trigger);
+      wrapper.appendChild(body);
+
+      trigger.addEventListener('click', function() {
+        this.classList.toggle('open');
+        body.classList.toggle('open');
+      });
+    });
+  });
+}
+</script>
+
+<script>
+let calcEngine = null;
+let calculationEngine = null;
+const saveDebounceTimers = {};
+
+document.addEventListener('DOMContentLoaded',async function() {
+    calculationEngine = new XBRLCalculationEngine({
+        filingJobId: "{{ filing_job.id }}",
+        csrfToken: "{{ csrf_token }}",
+
+        onCalculationComplete: (info) => {
+            console.log("✓ Calculated:", info.targetField, "=", info.result);
+            if (info.result !== undefined && info.result !== null && !isNaN(info.result)) {
+                if (info.result !== 0) {
+                    saveFieldToServer(info.targetField, info.result);
+                }
+            }
+        },
+
+        onValidationError: (errors) => {
+            console.error("Validation errors", errors);
+        }
+    });
+    window.calculationEngine = calculationEngine;
+    if (ALL_TABS.length > 0) {
+        await calculationEngine.loadTabCalculations(ALL_TABS[0]);
+    }
+
+    saveAllFieldsOnLoad();
+
+    
+});
+
+// ============================================
+// BULK SAVE FUNCTIONS
+// ============================================
+
+async function saveAllFieldsOnLoad() {
+    console.log("📤 Saving all fields on initial load...");
+    
+    // Show loading indicator
+    showBulkSaveIndicator(true, "Saving fields...");
+    
+    // Wait a bit for any initial calculations to complete
+    await new Promise(resolve => setTimeout(resolve, 500));
+    
+    const fieldsToSave = collectAllFields();
+    
+    if (fieldsToSave.length === 0) {
+        console.log("ℹ️ No fields to save on load");
+        showBulkSaveIndicator(false);
+        return;
+    }
+    
+    console.log(`📤 Found ${fieldsToSave.length} fields to save...`);
+    
+    try {
+        const result = await saveFieldsBulk(fieldsToSave);
+        console.log("✅ Initial save complete:", result);
+        showBulkSaveIndicator(false);
+    } catch (error) {
+        console.error("❌ Bulk save failed:", error);
+        showBulkSaveIndicator(false);
+        // Optionally show error toast
+        // showToast('error', 'Failed to save fields');
+    }
+}
+
+async function saveAllFieldsInCurrentTab() {
+    console.log("📤 Saving all fields in current tab...");
+    
+    await new Promise(resolve => setTimeout(resolve, 200));
+    
+    const activeTab = document.querySelector('.tab-pane.active, .tab-pane.show');
+    
+    let fieldsToSave;
+    if (!activeTab) {
+        console.log("⚠️ No active tab found, saving all visible fields");
+        fieldsToSave = collectAllFields();
+    } else {
+        fieldsToSave = collectFieldsInContainer(activeTab);
+    }
+    
+    if (fieldsToSave.length === 0) {
+        console.log("ℹ️ No fields to save in this tab");
+        return;
+    }
+    
+    console.log(`📤 Found ${fieldsToSave.length} fields in tab...`);
+    
+    try {
+        const result = await saveFieldsBulk(fieldsToSave);
+        console.log("✅ Tab save complete:", result);
+    } catch (error) {
+        console.error("❌ Tab bulk save failed:", error);
+    }
+}
+
+/**
+ * Bulk save fields to server in a single request
+ */
+async function saveFieldsBulk(fieldsToSave) {
+    if (!fieldsToSave || fieldsToSave.length === 0) {
+        return { saved_count: 0 };
+    }
+    
+    const filingJobId = document.getElementById("filing_job_id").value;
+    
+    // Clean the fields data
+    const cleanedFields = fieldsToSave
+        .filter(f => f.fieldKey && f.value !== null && f.value !== undefined && f.value !== '' && f.value !== 'NaN')
+        .map(f => ({
+            fieldKey: f.fieldKey,
+            value: cleanFieldValue(f.value)
+        }));
+    console.log("📦 Sending to server:", {
+        filing_job_id: filingJobId,
+        fields_count: cleanedFields.length,
+        sample_fields: cleanedFields.slice(0, 5)  // First 5 fields
+    });
+    
+    if (cleanedFields.length === 0) {
+        return { saved_count: 0 };
+    }
+    
+    const response = await fetch("{% url 'save_filing_job_fields_bulk' %}", {
+        method: "POST",
+        headers: { 
+            "X-CSRFToken": "{{ csrf_token }}",
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            filing_job_id: filingJobId,
+            fields: cleanedFields
+        }),
+    });
+    
+    if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+    
+    const data = await response.json();
+    
+    if (data.status === 'success') {
+        console.log(`✅ Bulk saved: ${data.saved_count} fields (${data.created || 0} created, ${data.updated || 0} updated)`);
+    } else {
+        console.error("❌ Bulk save error:", data);
+        throw new Error(data.message || 'Bulk save failed');
+    }
+    
+    return data;
+}
+
+/**
+ * Clean field value (remove commas from numbers, etc.)
+ */
+function cleanFieldValue(value) {
+    if (value === null || value === undefined) return '';
+    
+    let cleanValue = String(value);
+    
+    // Remove commas from numeric values
+    if (/^-?[\d,]+\.?\d*$/.test(cleanValue.replace(/,/g, ''))) {
+        cleanValue = cleanValue.replace(/,/g, '');
+    }
+    
+    return cleanValue;
+}
+
+function collectAllFields() {
+    const fields = document.querySelectorAll('.filing-input');
+    return collectFieldsFromNodeList(fields);
+}
+
+function collectFieldsInContainer(container) {
+    const fields = container.querySelectorAll('.filing-input');
+    return collectFieldsFromNodeList(fields);
+}
+
+function collectFieldsFromNodeList(fields) {
+    const fieldsToSave = [];
+    
+    fields.forEach(input => {
+        const fieldKey = input.dataset.key;
+        if (!fieldKey) return;
+        
+        let value = getInputValue(input);
+        
+        if (value === null || value === '' || value === 'NaN' || value === undefined) {
+            return;
+        }
+        
+        fieldsToSave.push({ fieldKey, value });
+    });
+    
+    return fieldsToSave;
+}
+
+function getInputValue(input) {
+    let value;
+    
+    if (input.type === 'checkbox') {
+        value = input.checked ? 'true' : 'false';
+    } else if (input.type === 'radio') {
+        if (!input.checked) return null;
+        value = input.value;
+    } else if (input.tagName === 'SELECT') {
+        value = input.value;
+    } else {
+        value = input.value;
+    }
+    
+    if (typeof value === 'string' && /^-?[\d,]+\.?\d*$/.test(value.replace(/,/g, ''))) {
+        value = value.replace(/,/g, '');
+    }
+    
+    return value;
+}
+
+/**
+ * Show/hide bulk save indicator
+ */
+function showBulkSaveIndicator(show, message = "Saving...") {
+    let indicator = document.getElementById('bulkSaveIndicator');
+    
+    if (!indicator && show) {
+        indicator = document.createElement('div');
+        indicator.id = 'bulkSaveIndicator';
+        indicator.innerHTML = `
+            <span class="spinner-border spinner-border-sm me-2"></span>
+            <span class="message">${message}</span>
+        `;
+        indicator.style.cssText = `
+            position: fixed;
+            top: 70px;
+            right: 20px;
+            background: #0d6efd;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            z-index: 9999;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            display: flex;
+            align-items: center;
+            font-size: 14px;
+        `;
+        document.body.appendChild(indicator);
+    }
+    
+    if (indicator) {
+        if (show) {
+            indicator.querySelector('.message').textContent = message;
+            indicator.style.display = 'flex';
+        } else {
+            indicator.style.display = 'none';
+        }
+    }
+}
+
+// ============================================
+// INDIVIDUAL FIELD SAVE (for real-time user edits)
+// ============================================
+
+document.addEventListener('change', function(e) {
+    const input = e.target;
+    if (!input.classList.contains('filing-input')) return;
+    
+    const fieldKey = input.dataset.key;
+    if (!fieldKey) return;
+    
+    if (calculationEngine && calculationEngine.calculatedFields.has(fieldKey)) {
+        return;
+    }
+    
+    saveFieldToServer(fieldKey, input.value);
+});
+
+document.addEventListener('blur', function(e) {
+    const input = e.target;
+    
+    if (!input.classList.contains('filing-input')) return;
+    if (input.typef === 'checkbox' || input.type === 'radio') return;
+    
+    const fieldKey = input.dataset.key;
+    if (!fieldKey) return;
+    
+    if (calculationEngine && calculationEngine.calculatedFields.has(fieldKey)) {
+        return;
+    }
+    
+    if (saveDebounceTimers[fieldKey]) {
+        clearTimeout(saveDebounceTimers[fieldKey]);
+    }
+    
+    saveDebounceTimers[fieldKey] = setTimeout(() => {
+        saveFieldToServer(fieldKey, input.value);
+    }, 100);
+}, true);
+
+document.addEventListener('input', function(e) {
+    const input = e.target;
+    
+    if (!input.classList.contains('filing-input')) return;
+    
+    const fieldKey = input.dataset.key;
+    if (!fieldKey) return;
+    
+    if (calculationEngine && calculationEngine.calculatedFields.has(fieldKey)) {
+        return;
+    }
+    
+    if (saveDebounceTimers[fieldKey]) {
+        clearTimeout(saveDebounceTimers[fieldKey]);
+    }
+    
+    saveDebounceTimers[fieldKey] = setTimeout(() => {
+        saveFieldToServer(fieldKey, input.value);
+    }, 1000);
+});
+
+/**
+ * Save individual field to server (for real-time edits)
+ */
+function saveFieldToServer(fieldKey, value) {
+    if (value === undefined || value === null) {
+        return;
+    }
+    
+    let cleanValue = cleanFieldValue(value);
+    if (cleanValue === '' || cleanValue === 'NaN') {
+        return;
+    }
+    
+    fetch("{% url 'save_filing_job_field' %}", {
+        method: "POST",
+        headers: { 
+            "X-CSRFToken": "{{ csrf_token }}",
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: new URLSearchParams({
+            filing_job_id: document.getElementById("filing_job_id").value,
+            field_key: fieldKey,
+            field_value: cleanValue,
+        }),
+    })
+    .then(res => {
+        if (!res.ok) {
+            throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+        }
+        return res.json();
+    })
+    .then(data => {
+        if (data.status === 'success') {
+            showSaveIndicator(fieldKey, true);
+        } else {
+            showSaveIndicator(fieldKey, false);
+        }
+    })
+    .catch(err => {
+        console.error(`❌ Failed to save ${fieldKey}:`, err);
+        showSaveIndicator(fieldKey, false);
+    });
+}
+
+function showSaveIndicator(fieldKey, success) {
+    const input = document.querySelector(`[data-key="${fieldKey}"]`);
+    if (!input) return;
+    
+    const className = success ? 'field-saved' : 'field-save-error';
+    input.classList.add(className);
+    
+    setTimeout(() => {
+        input.classList.remove(className);
+    }, 1500);
+}
+
+function toggleSection(header) {
+    const body = header.nextElementSibling;
+    body.classList.toggle("d-none");
+}
+
+function saveFilingJob() {
+    fetch("{% url 'save_filing_job' %}", {
+        method: "POST",
+        headers: { "X-CSRFToken": "{{ csrf_token }}" },
+        body: new FormData(document.getElementById("filingForm")),
+    })
+    .then((res) => res.json())
+    .then((data) => {
+        showToast('success', data.message);
+    });
+}
+
+async function validateFilingJob() {
+    fetch("{% url 'validate_filing_job' %}", {
+        method: "POST",
+        headers: {
+            "X-CSRFToken": "{{ csrf_token }}",
+            "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: new URLSearchParams({
+            filing_job_id: document.getElementById("filing_job_id").value,
+        }),
+    })
+    .then((res) => res.json())
+    .then((resp) => {
+        document.querySelectorAll(".is-invalid").forEach((el) => {
+            el.classList.remove("is-invalid");
+        });
+        document.querySelectorAll(".invalid-feedback").forEach((el) => {
+            el.innerText = "";
+        });
+        document.querySelectorAll(".calc-mismatch").forEach((el) => {
+            el.classList.remove("calc-mismatch");
+        });
+
+        const errorNav = document.getElementById("errorNavContainer");
+        if (errorNav) {
+            errorNav.classList.remove("show");
+        }
+
+        if (resp.status === "error") {
+            let firstErrorField = null;
+            let firstErrorTab = null;
+
+            resp.errors.forEach((err, index) => {
+                let input = document.querySelector(`[name="${err.field_key}"]`);
+              
+                if (!input) {
+                    const suffixes = [
+                        '_group_current',
+                        '_curr_group_current',
+                        '_company_current',
+                        '_curr_company_current'
+                    ];
+                    for (const suffix of suffixes) {
+                        input = document.querySelector(`[name="${err.field_key}${suffix}"]`);
+                        if (input) break;
+                    }
+                }
+
+                if (input) {
+                    input.classList.add("is-invalid");
+                    let feedback = input.parentElement.querySelector(".invalid-feedback");
+                    if (!feedback) {
+                        const container = input.closest('.col-sm-7') || input.parentElement;
+                        feedback = container.querySelector(".invalid-feedback");
+                    }
+                    if (feedback && feedback.classList.contains("invalid-feedback")) {
+                        feedback.innerText = err.message;
+                    }
+                    if (index === 0) {
+                        firstErrorField = input;
+                        firstErrorTab = input.closest(".tab-pane");
+                    }
+                }
+            });
+
+            if (errorNav) {
+                const errorBadge = document.getElementById("errorCountBadge");
+                if (errorBadge) {
+                    errorBadge.textContent = `${resp.errors.length} error(s)`;
+                }
+                errorNav.classList.add("show");
+            }
+
+            if (firstErrorField && firstErrorTab) {
+                focusOnErrorField(firstErrorField, firstErrorTab);
+            }
+
+            showToast("error", `Validation failed: ${resp.errors.length} error(s) found`);
+            const btnViewReport = document.getElementById("btnViewReport");
+            if (btnViewReport) btnViewReport.style.display = "flex";
+            return;
+        }
+
+        showToast("success", resp.message || "Validation successful");
+        const btnViewReport = document.getElementById("btnViewReport");
+        if (btnViewReport) btnViewReport.style.display = "flex";
+    })
+    .catch((err) => {
+        showToast("error", "Something went wrong while validating");
+    });
+}
+
+function focusOnErrorField(field, tabPane) {
+    if (!tabPane) return;
+
+    const tabId = tabPane.getAttribute("id");
+    if (!tabId) return;
+
+    const tabButton = document.querySelector(`[data-bs-target="#${tabId}"]`);
+
+    if (tabButton) {
+        const isActive = tabButton.classList.contains("active");
+
+        if (!isActive) {
+            const bsTab = new bootstrap.Tab(tabButton);
+            bsTab.show();
+            setTimeout(() => {
+                scrollAndFocus(field);
+            }, 300);
+        } else {
+            scrollAndFocus(field);
+        }
+    } else {
+        scrollAndFocus(field);
+    }
+}
+
+function scrollAndFocus(field) {
+    field.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+    });
+    setTimeout(() => {
+        field.focus();
+        field.classList.add("field-error-highlight");
+        setTimeout(() => {
+            field.classList.remove("field-error-highlight");
+        }, 2000);
+    }, 400);
+}
+
+function navigateErrors(direction) {
+    const errorFields = document.querySelectorAll(".is-invalid");
+    if (errorFields.length === 0) return;
+
+    const currentFocused = document.activeElement;
+    let currentIndex = Array.from(errorFields).indexOf(currentFocused);
+
+    if (currentIndex === -1) {
+        currentIndex = direction === "next" ? -1 : errorFields.length;
+    }
+
+    let nextIndex;
+    if (direction === "next") {
+        nextIndex = (currentIndex + 1) % errorFields.length;
+    } else {
+        nextIndex = currentIndex - 1 < 0 ? errorFields.length - 1 : currentIndex - 1;
+    }
+
+    const nextField = errorFields[nextIndex];
+    const tabPane = nextField.closest(".tab-pane");
+
+    focusOnErrorField(nextField, tabPane);
+}
+
+function showToast(type, message) {
+    toastr.options = {
+        closeButton: true,
+        progressBar: true,
+        positionClass: "toast-top-right",
+        timeOut: "3000",
+    };
+    toastr[type](message);
+}
+
+function debugCalcEngine() {
+    console.log("=== CALCULATION ENGINE DEBUG ===");
+    console.log("Loaded tabs:", Array.from(calculationEngine.loadedTabs));
+    console.log("Total calculations:", calculationEngine.calculations.length);
+    console.log("Calculated fields:", Array.from(calculationEngine.calculatedFields));
+    console.log("Field values:", calculationEngine.fieldValues);
+    console.log("Calculation map:", calculationEngine.calculationMap);
+}
+</script>
+
+<!-- BALANCE SHEET CALCULATOR (separate IIFE - no conflicts) -->
+<script>
+(function() {
+    'use strict';
+    
+    const columns = ['group_current', 'group_prev', 'company_current', 'company_prev'];
+    const BALANCE_SHEET_TAB_CODE = '21100000';
+    const recalcTimers = {};
+    
+    function parseValue(val) {
+        if (!val) return 0;
+        return parseFloat(val.toString().replace(/,/g, '')) || 0;
+    }
+    
+    function formatNumber(num) {
+        return new Intl.NumberFormat('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        }).format(num);
+    }
+    
+    function getFieldValue(fieldKey) {
+        const input = document.querySelector(`[data-key="${fieldKey}"]`);
+        if (input && input.value !== '') {
+            const domValue = parseValue(input.value);
+            if (window.calculationEngine) {
+                window.calculationEngine.fieldValues[fieldKey] = domValue;
+            }
+            return domValue;
+        }
+        if (window.calculationEngine && window.calculationEngine.fieldValues[fieldKey] !== undefined) {
+            return window.calculationEngine.fieldValues[fieldKey];
+        }
+        
+        return 0;
+    }
+    
+    function updateFieldDisplay(fieldKey, value) {
+        const input = document.querySelector(`[data-key="${fieldKey}"]`);
+        if (input) {
+            input.value = formatNumber(value);
+            if (window.calculationEngine) {
+                window.calculationEngine.fieldValues[fieldKey] = value;
+            }
+        }
+    }
+    
+    function checkBalance(column) {
+        const totalAssets = getFieldValue(`total_assets_${column}`);
+        const totalLiabilities = getFieldValue(`total_liabilities_${column}`);
+        const totalEquity = getFieldValue(`total_equity_${column}`);
+        
+        const badge = document.getElementById(`balanceCheck_${column}`);
+        if (!badge) {
+            return { column, balanced: null };
+        }
+        
+        const liabilitiesPlusEquity = totalLiabilities + totalEquity;
+        const difference = Math.abs(totalAssets - liabilitiesPlusEquity);
+        
+        let balanced = null;
+        
+        if (totalAssets === 0 && liabilitiesPlusEquity === 0) {
+            badge.className = 'badge bg-secondary fs-6 w-100 py-2';
+            badge.textContent = 'Waiting...';
+            balanced = null;
+        } else if (difference < 0.01) {
+            badge.className = 'badge bg-success fs-6 w-100 py-2';
+            badge.textContent = '✓ Balanced';
+            balanced = true;
+        } else {
+            badge.className = 'badge bg-danger fs-6 w-100 py-2';
+            badge.textContent = `✗ Diff: ${formatNumber(difference)}`;
+            balanced = false;
+        }
+        
+        return { column, balanced, difference, totalAssets, liabilitiesPlusEquity };
+    }
+    
+    function checkAllBalances() {
+        const results = [];
+        const unbalanced = [];
+        
+        columns.forEach(col => {
+            const result = checkBalance(col);
+            results.push(result);
+            if (result.balanced === false) {
+                unbalanced.push(result);
+            }
+        });
+        
+        updateTabIndicator(unbalanced);
+        
+        return { results, unbalanced };
+    }
+    
+    function updateTabIndicator(unbalancedColumns) {
+        const tabButton = document.querySelector(`[data-tab="${BALANCE_SHEET_TAB_CODE}"]`);
+        if (!tabButton) return;
+        
+        const stepCircle = tabButton.querySelector('.step-circle');
+        if (!stepCircle) return;
+        
+        let errorCount = tabButton.querySelector('.tab-error-count');
+        
+        const hasErrors = unbalancedColumns && unbalancedColumns.length > 0;
+        
+        if (hasErrors) {
+            stepCircle.classList.add('step-circle-error');
+            
+            if (!errorCount) {
+                errorCount = document.createElement('span');
+                errorCount.className = 'tab-error-count';
+                tabButton.style.position = 'relative';
+                tabButton.appendChild(errorCount);
+            }
+            errorCount.textContent = unbalancedColumns.length;
+        } else {
+            stepCircle.classList.remove('step-circle-error');
+            if (errorCount) {
+                errorCount.remove();
+            }
+        }
+    }
+    
+    function calculateTotalCurrentLiabilities(column) {
+        const fields = [
+            'trade_and_other_payables_curr',
+            'loans_and_borrowings_curr',
+            'fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_curr',
+            'fin_liabs_lease_liabilities_curr',
+            'other_fin_liabs_curr',
+            'income_tax_liabilities_curr',
+            'provisions_curr',
+            'other_non_fin_liabs_curr',
+            'liabilities_included_in_disposal_groups_classified_as_held_for_sale'
+        ];
+        
+        let total = 0;
+        fields.forEach(field => {
+            total += getFieldValue(`${field}_${column}`);
+        });
+        
+        updateFieldDisplay(`total_curr_liabilities_${column}`, total);
+        return total;
+    }
+    
+    function calculateTotalNonCurrentLiabilities(column) {
+        const fields = [
+            'trade_and_other_payables_nc',
+            'loans_and_borrowings_nc',
+            'fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_nc',
+            'fin_liabs_lease_liabilities_nc',
+            'other_fin_liabs_nc',
+            'deferred_tax_liabilities_nc',
+            'provisions_nc',
+            'other_non_fin_liabs_nc'
+        ];
+        
+        let total = 0;
+        fields.forEach(field => {
+            total += getFieldValue(`${field}_${column}`);
+        });
+        
+        updateFieldDisplay(`total_nc_liabilities_${column}`, total);
+        return total;
+    }
+    
+    function calculateTotalLiabilities(column, currentLiabilities, nonCurrentLiabilities) {
+        if (currentLiabilities === undefined) {
+            currentLiabilities = getFieldValue(`total_curr_liabilities_${column}`);
+        }
+        if (nonCurrentLiabilities === undefined) {
+            nonCurrentLiabilities = getFieldValue(`total_nc_liabilities_${column}`);
+        }
+        
+        const total = currentLiabilities + nonCurrentLiabilities;
+        updateFieldDisplay(`total_liabilities_${column}`, total);
+        return total;
+    }
+    
+    function calculateTotalEquity(column) {
+        const shareCapital = getFieldValue(`share_capital_${column}`);
+        const treasuryShares = getFieldValue(`treasury_shares_${column}`);
+        const accumulatedProfits = getFieldValue(`accumulated_profits_${column}`);
+        const otherReserves = getFieldValue(`other_reserves_attributable_to_owners_of_company_${column}`);
+        const nci = getFieldValue(`non_controlling_interests_${column}`);
+        
+        const total = shareCapital - treasuryShares + accumulatedProfits + otherReserves + nci;
+        updateFieldDisplay(`total_equity_${column}`, total);
+        return total;
+    }
+    
+    function recalculateColumn(column) {
+        const currentLiabilities = calculateTotalCurrentLiabilities(column);
+        const nonCurrentLiabilities = calculateTotalNonCurrentLiabilities(column);
+        calculateTotalLiabilities(column, currentLiabilities, nonCurrentLiabilities);
+        calculateTotalEquity(column);
+        
+        checkAllBalances();
+    }
+    
+    function recalculateAll() {
+        columns.forEach(column => {
+            const currentLiabilities = calculateTotalCurrentLiabilities(column);
+            const nonCurrentLiabilities = calculateTotalNonCurrentLiabilities(column);
+            calculateTotalLiabilities(column, currentLiabilities, nonCurrentLiabilities);
+            calculateTotalEquity(column);
+        });
+        
+        checkAllBalances();
+    }
+    
+    const watchedFieldPrefixes = [
+        'trade_and_other_payables_curr_',
+        'loans_and_borrowings_curr_',
+        'fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_curr_',
+        'fin_liabs_lease_liabilities_curr_',
+        'other_fin_liabs_curr_',
+        'income_tax_liabilities_curr_',
+        'provisions_curr_',
+        'other_non_fin_liabs_curr_',
+        'liabilities_included_in_disposal_groups_classified_as_held_for_sale_',
+        'trade_and_other_payables_nc_',
+        'loans_and_borrowings_nc_',
+        'fin_liabs_derivatives_and_at_fair_value_through_profit_or_loss_nc_',
+        'fin_liabs_lease_liabilities_nc_',
+        'other_fin_liabs_nc_',
+        'deferred_tax_liabilities_nc_',
+        'provisions_nc_',
+        'other_non_fin_liabs_nc_',
+        'share_capital_',
+        'treasury_shares_',
+        'accumulated_profits_',
+        'other_reserves_attributable_to_owners_of_company_',
+        'non_controlling_interests_',
+        'total_assets_',
+        'total_curr_assets_',
+        'total_nc_assets_'
+    ];
+    
+    function shouldRecalculate(fieldKey) {
+        if (!fieldKey) return false;
+        return watchedFieldPrefixes.some(prefix => fieldKey.startsWith(prefix));
+    }
+    
+    function getColumnFromFieldKey(fieldKey) {
+        for (const col of columns) {
+            if (fieldKey.endsWith(`_${col}`)) {
+                return col;
+            }
+        }
+        return null;
+    }
+    
+    function handleFieldChange(e) {
+        const input = e.target;
+        
+        if (!input.classList.contains('filing-input')) return;
+        
+        const fieldKey = input.dataset.key;
+        if (!fieldKey) return;
+        const newValue = parseValue(input.value);
+        if (window.calculationEngine) {
+            window.calculationEngine.fieldValues[fieldKey] = newValue;
+        }
+        
+        if (shouldRecalculate(fieldKey)) {
+            const column = getColumnFromFieldKey(fieldKey);
+            
+            if (column) {
+                if (recalcTimers[column]) {
+                    clearTimeout(recalcTimers[column]);
+                }
+                
+                recalcTimers[column] = setTimeout(() => {
+                    recalculateColumn(column);
+                }, 100);
+            }
+        }
+    }
+    
+    function setupEventListeners() {
+        document.addEventListener('input', handleFieldChange);
+        document.addEventListener('change', handleFieldChange);
+    }
+    
+    function setupCalculationEngineHook() {
+        if (!window.calculationEngine) {
+            return false;
+        }
+        
+        const originalOnComplete = window.calculationEngine.onCalculationComplete;
+        window.calculationEngine.onCalculationComplete = (info) => {
+            if (originalOnComplete) originalOnComplete(info);
+            
+            const column = getColumnFromFieldKey(info.targetField);
+            if (column) {
+                setTimeout(() => recalculateColumn(column), 50);
+            }
+        };
+        
+        if (window.calculationEngine.updateFieldDisplay) {
+            const originalUpdateDisplay = window.calculationEngine.updateFieldDisplay.bind(window.calculationEngine);
+            window.calculationEngine.updateFieldDisplay = function(fieldKey, value) {
+                originalUpdateDisplay(fieldKey, value);
+                
+                if (shouldRecalculate(fieldKey)) {
+                    setTimeout(() => checkAllBalances(), 100);
+                }
+            };
+        }
+        
+        return true;
+    }
+    
+    function waitForCalculationEngine(callback, maxAttempts = 30) {
+        let attempts = 0;
+        
+        function check() {
+            attempts++;
+            
+            if (window.calculationEngine) {
+                const hasValues = Object.keys(window.calculationEngine.fieldValues).length > 0;
+                
+                if (hasValues || attempts > 10) {
+                    callback();
+                    return;
+                }
+            }
+            
+            if (attempts < maxAttempts) {
+                setTimeout(check, 200);
+            } else {
+                callback();
+            }
+        }
+        
+        check();
+    }
+    
+    function initialize() {
+        setupEventListeners();
+        
+        waitForCalculationEngine(() => {
+            setupCalculationEngineHook();
+            
+            recalculateAll();
+            setTimeout(recalculateAll, 300);
+            setTimeout(recalculateAll, 600);
+            setTimeout(recalculateAll, 1000);
+        });
+        
+        document.addEventListener('shown.bs.tab', function(e) {
+            setTimeout(recalculateAll, 300);
+        });
+    }
+    
+    // Export to window
+    window.BalanceSheetCalculator = {
+        recalculateAll: recalculateAll,
+        recalculateColumn: recalculateColumn,
+        checkAllBalances: checkAllBalances,
+        checkBalance: checkBalance,
+        getFieldValue: getFieldValue
+    };
+    
+    window.recalculateBalanceSheet = recalculateAll;
+    window.recalculateColumn = recalculateColumn;
+    window.checkAllBalances = checkAllBalances;
+    
+    window.debugBalanceSheet = function() {
+        columns.forEach(col => {
+            const diff = getFieldValue(`total_assets_${col}`) - (getFieldValue(`total_liabilities_${col}`) + getFieldValue(`total_equity_${col}`));
+            console.log(`${col}: diff = ${diff}`);
+        });
+    };
+    
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initialize);
+    } else {
+        initialize();
+    }
+    
+})();
+</script>
+  
+  <script>
+  (function() {
+      window.fieldSyncStore = window.fieldSyncStore || {};
+      const FIELD_SYNC_MAPPINGS = {
+          'total_trade_and_other_receivables_curr_and_nc_group_current': 'trade_and_other_receivables_curr_group_current',
+          'total_trade_and_other_receivables_curr_and_nc_group_prev': 'trade_and_other_receivables_curr_group_prev',
+          'total_trade_and_other_receivables_curr_and_nc_company_current': 'trade_and_other_receivables_curr_company_current',
+          'total_trade_and_other_receivables_curr_and_nc_company_prev': 'trade_and_other_receivables_curr_company_prev'
+      };
+      
+      const REVERSE_SYNC_MAPPINGS = {};
+      Object.entries(FIELD_SYNC_MAPPINGS).forEach(([source, target]) => {
+          REVERSE_SYNC_MAPPINGS[target] = source;
+      });
+      
+      window.addEventListener('fieldSyncedFromDetail', function(e) {
+          const { sourceField, targetField, value } = e.detail;
+          window.fieldSyncStore[sourceField] = value;
+          window.fieldSyncStore[targetField] = value;
+      });
+      
+      window.getExpectedSyncValue = function(balanceSheetFieldKey) {
+          const sourceFieldKey = REVERSE_SYNC_MAPPINGS[balanceSheetFieldKey];
+          if (!sourceFieldKey) return null;
+          
+          if (window.fieldSyncStore[sourceFieldKey] !== undefined) {
+              return window.fieldSyncStore[sourceFieldKey];
+          }
+          
+          if (window.calculationEngine && window.calculationEngine.fieldValues[sourceFieldKey] !== undefined) {
+              return window.calculationEngine.fieldValues[sourceFieldKey];
+          }
+          
+          return null;
+      };
+      
+      const originalValidate = window.validateFilingJob;
+      window.validateFilingJob = async function() {
+          if (originalValidate) {
+              await originalValidate.call(this);
+          }
+          
+          validateCrossTabSync();
+      };
+      
+      function validateCrossTabSync() {
+          
+          const errors = [];
+          
+          Object.entries(REVERSE_SYNC_MAPPINGS).forEach(([targetField, sourceField]) => {
+              const targetInput = document.querySelector(`[data-key="${targetField}"]`);
+              if (!targetInput) return;
+              
+              const currentValue = parseFloat(targetInput.value.replace(/,/g, '')) || 0;
+              const expectedValue = window.getExpectedSyncValue(targetField);
+              
+              if (expectedValue !== null && Math.abs(currentValue - expectedValue) > 0.01) {
+                  errors.push({
+                      field: targetField,
+                      current: currentValue,
+                      expected: expectedValue,
+                      message: `Value mismatch: expected ${expectedValue.toFixed(2)} from detail tab`
+                  });
+                  
+                  targetInput.classList.add('is-invalid', 'calc-mismatch');
+              }
+          });
+          
+          
+          
+          return errors;
+      }
+      
+      window.CrossTabSyncManager = {
+          mappings: FIELD_SYNC_MAPPINGS,
+          reverseMappings: REVERSE_SYNC_MAPPINGS,
+          store: window.fieldSyncStore,
+          validate: validateCrossTabSync,
+          getExpectedValue: window.getExpectedSyncValue
+      };
+      
+  })();
+(function() {
+    'use strict';
+    
+    const INCOME_STATEMENT_TAB = '22000000'; 
+    const REVENUE_DISCLOSURE_TAB = '37000000';
+    
+    const columns = ['group_current', 'group_prev', 'company_current', 'company_prev'];
+    
+    const REVENUE_SOURCE_FIELDS = [
+        'rev_revenue_recognised_at_a_point_in_time_properties',
+        'rev_revenue_recognised_at_a_point_in_time_goods',
+        'rev_revenue_recognised_at_a_point_in_time_services',
+        'rev_revenue_recognised_over_time_properties',
+        'rev_revenue_recognised_over_time_construction_contracts',
+        'rev_revenue_recognised_over_time_services',
+        'rev_revenue_others'
+    ];
+    
+    const REVENUE_SYNC_MAPPINGS = {
+        'rev_total_revenue_group_current': 'revenue_group_current',
+        'rev_total_revenue_group_prev': 'revenue_group_prev',
+        'rev_total_revenue_company_current': 'revenue_company_current',
+        'rev_total_revenue_company_prev': 'revenue_company_prev'
+    };
+    
+    const recalcTimers = {};
+    
+    
+    function parseValue(val) {
+        if (!val) return 0;
+        return parseFloat(val.toString().replace(/,/g, '')) || 0;
+    }
+    
+    function formatNumber(num) {
+        return new Intl.NumberFormat('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        }).format(num);
+    }
+    
+    function getFieldValue(fieldKey) {
+        const input = document.querySelector(`[data-key="${fieldKey}"]`);
+        if (input && input.value !== '') {
+            return parseValue(input.value);
+        }
+        if (window.calculationEngine && window.calculationEngine.fieldValues[fieldKey] !== undefined) {
+            return window.calculationEngine.fieldValues[fieldKey];
+        }
+        return 0;
+    }
+    
+    function updateFieldDisplay(fieldKey, value, options = {}) {
+        const input = document.querySelector(`[data-key="${fieldKey}"]`);
+        if (input) {
+            if (document.activeElement === input && !options.force) return;
+            
+            input.value = formatNumber(value);
+            
+            if (window.calculationEngine) {
+                window.calculationEngine.fieldValues[fieldKey] = value;
+            }
+            
+            if (options.highlight) {
+                input.classList.add('field-synced');
+                setTimeout(() => input.classList.remove('field-synced'), 1500);
+            }
+        }
+    }
+    
+    
+    function calculateTotalRevenue(column) {
+        let total = 0;
+        
+        REVENUE_SOURCE_FIELDS.forEach(fieldPrefix => {
+            const fieldKey = `${fieldPrefix}_${column}`;
+            const value = getFieldValue(fieldKey);
+            total += value;
+        });
+        
+        const totalFieldKey = `rev_total_revenue_${column}`;
+        updateFieldDisplay(totalFieldKey, total);
+        
+        return total;
+    }
+    
+    function calculateAllTotals() {
+        const totals = {};
+        columns.forEach(column => {
+            totals[column] = calculateTotalRevenue(column);
+        });
+        
+        return totals;
+    }
+    
+    
+    function syncToIncomeStatement(options = {}) {
+        
+        const syncResults = [];
+        
+        Object.entries(REVENUE_SYNC_MAPPINGS).forEach(([sourceField, targetField]) => {
+            const sourceValue = getFieldValue(sourceField);
+            const currentTargetValue = getFieldValue(targetField);
+            
+            if (sourceValue !== 0 || options.forceSync) {
+                updateFieldDisplay(targetField, sourceValue, { highlight: true });
+                
+                if (typeof saveFieldToServer === 'function') {
+                    saveFieldToServer(targetField, sourceValue);
+                }
+                
+                syncResults.push({
+                    source: sourceField,
+                    target: targetField,
+                    value: sourceValue,
+                    previousValue: currentTargetValue
+                });
+            }
+        });
+        
+        checkSyncStatus();
+        
+        window.dispatchEvent(new CustomEvent('revenueSynced', { 
+            detail: { results: syncResults } 
+        }));
+        
+        return syncResults;
+    }
+    
+    function checkSyncStatus() {
+        const statusEl = document.getElementById('revenueSyncStatus');
+        const alertEl = document.getElementById('revenueSyncAlert');
+        
+        if (!statusEl) return;
+        
+        let allMatched = true;
+        let anyData = false;
+        const mismatches = [];
+        
+        Object.entries(REVENUE_SYNC_MAPPINGS).forEach(([sourceField, targetField]) => {
+            const sourceValue = getFieldValue(sourceField);
+            const targetValue = getFieldValue(targetField);
+            
+            if (sourceValue !== 0 || targetValue !== 0) {
+                anyData = true;
+            }
+            
+            const diff = Math.abs(sourceValue - targetValue);
+            if (diff > 0.01) {
+                allMatched = false;
+                mismatches.push({
+                    column: sourceField.replace('rev_total_revenue_', ''),
+                    disclosed: sourceValue,
+                    incomeStatement: targetValue,
+                    difference: diff
+                });
+            }
+        });
+        
+        if (!anyData) {
+            statusEl.innerHTML = '<span class="badge bg-secondary ms-2">No data yet</span>';
+            if (alertEl) alertEl.className = 'alert alert-secondary d-flex align-items-center mt-3';
+        } else if (allMatched) {
+            statusEl.innerHTML = '<span class="badge bg-success ms-2"><i class="fas fa-check me-1"></i>Values match</span>';
+            if (alertEl) alertEl.className = 'alert alert-success d-flex align-items-center mt-3';
+        } else {
+            const mismatchDetails = mismatches.map(m => 
+                `${m.column}: Diff ${formatNumber(m.difference)}`
+            ).join(', ');
+            
+            statusEl.innerHTML = `
+                <span class="badge bg-warning text-dark ms-2">
+                    <i class="fas fa-exclamation-triangle me-1"></i>Mismatch
+                </span>
+                <button type="button" class="btn btn-sm btn-warning ms-2" onclick="RevenueSyncManager.sync({forceSync: true})">
+                    <i class="fas fa-sync me-1"></i>Sync Now
+                </button>
+                <small class="text-muted ms-2">(${mismatchDetails})</small>
+            `;
+            if (alertEl) alertEl.className = 'alert alert-warning d-flex align-items-center mt-3';
+            
+            markMismatchFields(mismatches);
+        }
+        
+        return { allMatched, mismatches };
+    }
+    
+    function markMismatchFields(mismatches) {
+        document.querySelectorAll('.revenue-mismatch').forEach(el => {
+            el.classList.remove('revenue-mismatch');
+        });
+        
+        mismatches.forEach(m => {
+            const targetFieldKey = REVENUE_SYNC_MAPPINGS[`rev_total_revenue_${m.column}`];
+            const input = document.querySelector(`[data-key="${targetFieldKey}"]`);
+            if (input) {
+                input.classList.add('revenue-mismatch');
+            }
+        });
+    }
+    
+    window.navigateToRevenueDisclosure = function() {
+        showTab(37000000)
+    };
+    
+    window.navigateToIncomeStatementRevenue = function() {
+        showTab(22000000)
+    };
+    
+    function highlightField(field) {
+        field.classList.add('field-highlight-pulse');
+        setTimeout(() => {
+            field.classList.remove('field-highlight-pulse');
+        }, 2000);
+    }
+    
+    function handleFieldChange(e) {
+        const input = e.target;
+        if (!input.classList.contains('filing-input')) return;
+        
+        const fieldKey = input.dataset.key;
+        if (!fieldKey) return;
+        const isRevenueSourceField = REVENUE_SOURCE_FIELDS.some(prefix => 
+            fieldKey.startsWith(prefix)
+        );
+        
+        if (isRevenueSourceField) {
+            const column = columns.find(col => fieldKey.endsWith(`_${col}`));
+            
+            if (column) {
+                if (recalcTimers[column]) {
+                    clearTimeout(recalcTimers[column]);
+                }
+                
+                recalcTimers[column] = setTimeout(() => {
+                    calculateTotalRevenue(column);
+                    syncToIncomeStatement();
+                }, 150);
+            }
+        }
+    }
+    
+    function setupEventListeners() {
+        document.addEventListener('input', handleFieldChange);
+        document.addEventListener('change', handleFieldChange);
+        document.addEventListener('shown.bs.tab', function(e) {
+            const tabCode = e.target.dataset.tab;
+            if (tabCode === INCOME_STATEMENT_TAB || tabCode === REVENUE_DISCLOSURE_TAB) {
+                setTimeout(() => {
+                    calculateAllTotals();
+                    checkSyncStatus();
+                }, 300);
+            }
+        });
+    }
+    
+    function setupCalculationEngineHook() {
+        if (!window.calculationEngine) {
+            setTimeout(setupCalculationEngineHook, 500);
+            return;
+        }
+        const originalOnComplete = window.calculationEngine.onCalculationComplete;
+        window.calculationEngine.onCalculationComplete = function(info) {
+            if (originalOnComplete) originalOnComplete(info);
+            if (info.targetField.startsWith('rev_total_revenue_')) {
+                setTimeout(() => {
+                    syncToIncomeStatement();
+                }, 100);
+            }
+        };
+    }
+    function initialize() {
+        
+        setupEventListeners();
+        setupCalculationEngineHook();
+        
+        setTimeout(() => {
+            calculateAllTotals();
+            checkSyncStatus();
+        }, 500);
+        
+        setTimeout(() => {
+            calculateAllTotals();
+            syncToIncomeStatement();
+        }, 1500);
+        
+    }
+    
+    window.RevenueSyncManager = {
+        calculateAll: calculateAllTotals,
+        calculateColumn: calculateTotalRevenue,
+        sync: syncToIncomeStatement,
+        checkStatus: checkSyncStatus,
+        navigateToDisclosure: navigateToRevenueDisclosure,
+        navigateToIncomeStatement: navigateToIncomeStatementRevenue,
+        mappings: REVENUE_SYNC_MAPPINGS
+    };
+    
+    window.debugRevenue = function() {
+        columns.forEach(col => {
+            REVENUE_SOURCE_FIELDS.forEach(prefix => {
+                const key = `${prefix}_${col}`;
+                console.log(`  ${prefix}: ${getFieldValue(key)}`);
+            });
+        });
+    };
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initialize);
+    } else {
+        initialize();
+    }
+    
+})();
+(function() {
+    'use strict';
+    
+    const INCOME_STATEMENT_TAB = '22000000';
+    const OTHER_INCOME_DISCLOSURE_TAB = '38000000';
+    
+    const columns = ['group_current', 'group_prev', 'company_current', 'company_prev'];
+    
+    const OTHER_INCOME_SOURCE_FIELDS = [
+        'sie_interest_income',
+        'sie_dividend_income',
+        'sie_investment_income',
+        'sie_government_grants',
+        'sie_other_income_miscellaneous'
+    ];
+    
+    const OTHER_INCOME_SYNC_MAPPINGS = {
+        'sie_total_other_income_group_current': 'other_income_group_current',
+        'sie_total_other_income_group_prev': 'other_income_group_prev',
+        'sie_total_other_income_company_current': 'other_income_company_current',
+        'sie_total_other_income_company_prev': 'other_income_company_prev'
+    };
+    
+    const recalcTimers = {};
+    
+    function parseValue(val) {
+        if (!val) return 0;
+        return parseFloat(val.toString().replace(/,/g, '')) || 0;
+    }
+    
+    function formatNumber(num) {
+        return new Intl.NumberFormat('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        }).format(num);
+    }
+    
+    function getFieldValue(fieldKey) {
+        const input = document.querySelector(`[data-key="${fieldKey}"]`);
+        if (input && input.value !== '') {
+            return parseValue(input.value);
+        }
+        if (window.calculationEngine && window.calculationEngine.fieldValues[fieldKey] !== undefined) {
+            return window.calculationEngine.fieldValues[fieldKey];
+        }
+        return 0;
+    }
+    
+    function updateFieldDisplay(fieldKey, value, options = {}) {
+        const input = document.querySelector(`[data-key="${fieldKey}"]`);
+        if (input) {
+            if (document.activeElement === input && !options.force) return;
+            
+            input.value = formatNumber(value);
+            
+            if (window.calculationEngine) {
+                window.calculationEngine.fieldValues[fieldKey] = value;
+            }
+            
+            if (options.highlight) {
+                input.classList.add('field-synced');
+                setTimeout(() => input.classList.remove('field-synced'), 1500);
+            }
+        }
+    }
+    
+    function calculateTotalOtherIncome(column) {
+        let total = 0;
+        OTHER_INCOME_SOURCE_FIELDS.forEach(fieldPrefix => {
+            const fieldKey = `${fieldPrefix}_${column}`;
+            const value = getFieldValue(fieldKey);
+            total += value;
+            if (value !== 0) {
+                console.log(`  ${fieldKey}: ${value}`);
+            }
+        });
+        
+        const totalFieldKey = `sie_total_other_income_${column}`;
+        updateFieldDisplay(totalFieldKey, total);
+        
+        return total;
+    }
+    
+    function calculateAllOtherIncomeTotals() {
+        const totals = {};
+        columns.forEach(column => {
+            totals[column] = calculateTotalOtherIncome(column);
+        });
+        
+        return totals;
+    }
+    
+    function syncOtherIncomeToIncomeStatement(options = {}) {
+        const syncResults = [];
+        
+        Object.entries(OTHER_INCOME_SYNC_MAPPINGS).forEach(([sourceField, targetField]) => {
+            const sourceValue = getFieldValue(sourceField);
+            const currentTargetValue = getFieldValue(targetField);
+            
+            if (sourceValue !== 0 || options.forceSync) {
+                updateFieldDisplay(targetField, sourceValue, { highlight: true });
+                
+                if (typeof saveFieldToServer === 'function') {
+                    saveFieldToServer(targetField, sourceValue);
+                }
+                
+                syncResults.push({
+                    source: sourceField,
+                    target: targetField,
+                    value: sourceValue,
+                    previousValue: currentTargetValue
+                });
+            }
+        });
+        
+        checkOtherIncomeSyncStatus();
+        
+        window.dispatchEvent(new CustomEvent('otherIncomeSynced', { 
+            detail: { results: syncResults } 
+        }));
+        
+        return syncResults;
+    }
+    
+    function checkOtherIncomeSyncStatus() {
+        const statusEl = document.getElementById('otherIncomeSyncStatus');
+        const alertEl = document.getElementById('otherIncomeSyncAlert');
+        
+        if (!statusEl) return;
+        
+        let allMatched = true;
+        let anyData = false;
+        const mismatches = [];
+        
+        Object.entries(OTHER_INCOME_SYNC_MAPPINGS).forEach(([sourceField, targetField]) => {
+            const sourceValue = getFieldValue(sourceField);
+            const targetValue = getFieldValue(targetField);
+            
+            if (sourceValue !== 0 || targetValue !== 0) {
+                anyData = true;
+            }
+            
+            const diff = Math.abs(sourceValue - targetValue);
+            if (diff > 0.01) {
+                allMatched = false;
+                mismatches.push({
+                    column: sourceField.replace('sie_total_other_income_', ''),
+                    disclosed: sourceValue,
+                    incomeStatement: targetValue,
+                    difference: diff
+                });
+            }
+        });
+        
+        if (!anyData) {
+            statusEl.innerHTML = '<span class="badge bg-secondary ms-2">No data yet</span>';
+            if (alertEl) alertEl.className = 'alert alert-secondary d-flex align-items-center mt-3 mb-4';
+        } else if (allMatched) {
+            statusEl.innerHTML = '<span class="badge bg-success ms-2"><i class="fas fa-check me-1"></i>Values match</span>';
+            if (alertEl) alertEl.className = 'alert alert-success d-flex align-items-center mt-3 mb-4';
+        } else {
+            const mismatchDetails = mismatches.map(m => 
+                `${m.column}: Diff ${formatNumber(m.difference)}`
+            ).join(', ');
+            
+            statusEl.innerHTML = `
+                <span class="badge bg-warning text-dark ms-2">
+                    <i class="fas fa-exclamation-triangle me-1"></i>Mismatch
+                </span>
+                <button type="button" class="btn btn-sm btn-warning ms-2" onclick="OtherIncomeSyncManager.sync({forceSync: true})">
+                    <i class="fas fa-sync me-1"></i>Sync Now
+                </button>
+                <small class="text-muted ms-2">(${mismatchDetails})</small>
+            `;
+            if (alertEl) alertEl.className = 'alert alert-warning d-flex align-items-center mt-3 mb-4';
+            
+            markOtherIncomeMismatchFields(mismatches);
+        }
+        
+        return { allMatched, mismatches };
+    }
+    
+    function markOtherIncomeMismatchFields(mismatches) {
+        document.querySelectorAll('.other-income-mismatch').forEach(el => {
+            el.classList.remove('other-income-mismatch');
+        });
+        
+        mismatches.forEach(m => {
+            const targetFieldKey = OTHER_INCOME_SYNC_MAPPINGS[`sie_total_other_income_${m.column}`];
+            const input = document.querySelector(`[data-key="${targetFieldKey}"]`);
+            if (input) {
+                input.classList.add('other-income-mismatch');
+            }
+        });
+    }
+    
+    window.navigateToOtherIncomeDisclosure = function() {
+        showTab(38000000)
+    };
+    
+    window.navigateToIncomeStatementOtherIncome = function() {
+        showTab(22000000)
+    };
+    
+    function highlightField(field) {
+        field.classList.add('field-highlight-pulse');
+        setTimeout(() => {
+            field.classList.remove('field-highlight-pulse');
+        }, 2000);
+    }
+    function handleFieldChange(e) {
+        const input = e.target;
+        if (!input.classList.contains('filing-input')) return;
+        
+        const fieldKey = input.dataset.key;
+        if (!fieldKey) return;
+        
+        const isOtherIncomeSourceField = OTHER_INCOME_SOURCE_FIELDS.some(prefix => 
+            fieldKey.startsWith(prefix)
+        );
+        
+        if (isOtherIncomeSourceField) {
+            const column = columns.find(col => fieldKey.endsWith(`_${col}`));
+            
+            if (column) {
+                const timerKey = `other_income_${column}`;
+                if (recalcTimers[timerKey]) {
+                    clearTimeout(recalcTimers[timerKey]);
+                }
+                
+                recalcTimers[timerKey] = setTimeout(() => {
+                    calculateTotalOtherIncome(column);
+                    syncOtherIncomeToIncomeStatement();
+                }, 150);
+            }
+        }
+    }
+    
+    function setupEventListeners() {
+        document.addEventListener('input', handleFieldChange);
+        document.addEventListener('change', handleFieldChange);
+        
+        document.addEventListener('shown.bs.tab', function(e) {
+            const tabCode = e.target.dataset.tab;
+            if (tabCode === INCOME_STATEMENT_TAB || tabCode === OTHER_INCOME_DISCLOSURE_TAB) {
+                setTimeout(() => {
+                    calculateAllOtherIncomeTotals();
+                    checkOtherIncomeSyncStatus();
+                }, 300);
+            }
+        });
+    }
+    
+    
+    function setupCalculationEngineHook() {
+        if (!window.calculationEngine) {
+            setTimeout(setupCalculationEngineHook, 500);
+            return;
+        }
+        const existingOnComplete = window.calculationEngine.onCalculationComplete;
+        
+        window.calculationEngine.onCalculationComplete = function(info) {
+            if (existingOnComplete) existingOnComplete(info);
+            if (info.targetField.startsWith('sie_total_other_income_')) {
+                setTimeout(() => {
+                    syncOtherIncomeToIncomeStatement();
+                }, 100);
+            }
+        };
+        
+    }
+    function initialize() {
+        
+        setupEventListeners();
+        setupCalculationEngineHook();
+        setTimeout(() => {
+            calculateAllOtherIncomeTotals();
+            checkOtherIncomeSyncStatus();
+        }, 600);
+        
+        setTimeout(() => {
+            calculateAllOtherIncomeTotals();
+            syncOtherIncomeToIncomeStatement();
+        }, 1600);
+    
+    }
+    
+    window.OtherIncomeSyncManager = {
+        calculateAll: calculateAllOtherIncomeTotals,
+        calculateColumn: calculateTotalOtherIncome,
+        sync: syncOtherIncomeToIncomeStatement,
+        checkStatus: checkOtherIncomeSyncStatus,
+        navigateToDisclosure: navigateToOtherIncomeDisclosure,
+        navigateToIncomeStatement: navigateToIncomeStatementOtherIncome,
+        mappings: OTHER_INCOME_SYNC_MAPPINGS
+    };
+    
+    window.debugOtherIncome = function() {
+        columns.forEach(col => {
+            OTHER_INCOME_SOURCE_FIELDS.forEach(prefix => {
+                const key = `${prefix}_${col}`;
+                const val = getFieldValue(key);
+                if (val !== 0) console.log(`  ${prefix}: ${val}`);
+            });
+        });
+    };
+    
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initialize);
+    } else {
+        initialize();
+    }
+    
+})();
+(function() {
+    'use strict';
+    
+    const BALANCE_SHEET_TAB = '21100000';
+    const TRADE_RECEIVABLES_TAB = '31000000';
+    
+    const columns = ['group_current', 'group_prev', 'company_current', 'company_prev'];
+    
+    const TRADE_RECEIVABLES_SOURCE_FIELDS = [
+        'trade_receivables_due_from_third_parties_curr_and_nc',
+        'trade_receivables_due_from_related_parties_curr_and_nc',
+        'contract_assets_curr_and_nc',
+        'non_trade_receivables_curr_and_nc'
+    ];
+    
+    const TRADE_RECEIVABLES_SYNC_MAPPINGS = {
+        'total_trade_and_other_receivables_curr_and_nc_group_current': 'trade_and_other_receivables_curr_group_current',
+        'total_trade_and_other_receivables_curr_and_nc_group_prev': 'trade_and_other_receivables_curr_group_prev',
+        'total_trade_and_other_receivables_curr_and_nc_company_current': 'trade_and_other_receivables_curr_company_current',
+        'total_trade_and_other_receivables_curr_and_nc_company_prev': 'trade_and_other_receivables_curr_company_prev'
+    };
+    
+    const recalcTimers = {};
+    function parseValue(val) {
+        if (!val) return 0;
+        return parseFloat(val.toString().replace(/,/g, '')) || 0;
+    }
+    
+    function formatNumber(num) {
+        return new Intl.NumberFormat('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        }).format(num);
+    }
+    
+    function getFieldValue(fieldKey) {
+        const input = document.querySelector(`[data-key="${fieldKey}"]`);
+        if (input && input.value !== '') {
+            return parseValue(input.value);
+        }
+        if (window.calculationEngine && window.calculationEngine.fieldValues[fieldKey] !== undefined) {
+            return window.calculationEngine.fieldValues[fieldKey];
+        }
+        return 0;
+    }
+    
+    function updateFieldDisplay(fieldKey, value, options = {}) {
+        const input = document.querySelector(`[data-key="${fieldKey}"]`);
+        if (input) {
+            if (document.activeElement === input && !options.force) return;
+            
+            input.value = formatNumber(value);
+            
+            if (window.calculationEngine) {
+                window.calculationEngine.fieldValues[fieldKey] = value;
+            }
+            
+            if (options.highlight) {
+                input.classList.add('field-synced');
+                setTimeout(() => input.classList.remove('field-synced'), 1500);
+            }
+        }
+    }
+    function calculateTotalTradeReceivables(column) {
+        let total = 0;
+        
+        TRADE_RECEIVABLES_SOURCE_FIELDS.forEach(fieldPrefix => {
+            const fieldKey = `${fieldPrefix}_${column}`;
+            const value = getFieldValue(fieldKey);
+            total += value;
+            if (value !== 0) {
+                console.log(`  ${fieldKey}: ${value}`);
+            }
+        });
+        const totalFieldKey = `total_trade_and_other_receivables_curr_and_nc_${column}`;
+        updateFieldDisplay(totalFieldKey, total);
+        
+        return total;
+    }
+    
+    function calculateAllTradeReceivablesTotals() {
+        const totals = {};
+        columns.forEach(column => {
+            totals[column] = calculateTotalTradeReceivables(column);
+        });
+        
+        return totals;
+    }
+    function syncTradeReceivablesToBalanceSheet(options = {}) {
+        
+        const syncResults = [];
+        
+        Object.entries(TRADE_RECEIVABLES_SYNC_MAPPINGS).forEach(([sourceField, targetField]) => {
+            const sourceValue = getFieldValue(sourceField);
+            const currentTargetValue = getFieldValue(targetField);
+            
+            if (sourceValue !== 0 || options.forceSync) {
+                updateFieldDisplay(targetField, sourceValue, { highlight: true });
+                
+                if (typeof saveFieldToServer === 'function') {
+                    saveFieldToServer(targetField, sourceValue);
+                }
+                
+                syncResults.push({
+                    source: sourceField,
+                    target: targetField,
+                    value: sourceValue,
+                    previousValue: currentTargetValue
+                });
+            }
+        });
+        
+        checkTradeReceivablesSyncStatus();
+        window.dispatchEvent(new CustomEvent('tradeReceivablesSynced', { 
+            detail: { results: syncResults } 
+        }));
+        
+        syncResults.forEach(result => {
+            window.dispatchEvent(new CustomEvent('fieldSyncedFromDetail', {
+                detail: {
+                    sourceField: result.source,
+                    targetField: result.target,
+                    value: result.value
+                }
+            }));
+        });
+        
+        return syncResults;
+    }
+    
+    function checkTradeReceivablesSyncStatus() {
+        const statusEl = document.getElementById('tradeReceivablesSyncStatus');
+        const alertEl = document.getElementById('tradeReceivablesSyncAlert');
+        
+        if (!statusEl) return;
+        
+        let allMatched = true;
+        let anyData = false;
+        const mismatches = [];
+        
+        Object.entries(TRADE_RECEIVABLES_SYNC_MAPPINGS).forEach(([sourceField, targetField]) => {
+            const sourceValue = getFieldValue(sourceField);
+            const targetValue = getFieldValue(targetField);
+            
+            if (sourceValue !== 0 || targetValue !== 0) {
+                anyData = true;
+            }
+            
+            const diff = Math.abs(sourceValue - targetValue);
+            if (diff > 0.01) {
+                allMatched = false;
+                mismatches.push({
+                    column: sourceField.replace('total_trade_and_other_receivables_curr_and_nc_', ''),
+                    disclosed: sourceValue,
+                    balanceSheet: targetValue,
+                    difference: diff
+                });
+            }
+        });
+        
+        if (!anyData) {
+            statusEl.innerHTML = '<span class="badge bg-secondary ms-2">No data yet</span>';
+            if (alertEl) alertEl.className = 'alert alert-secondary d-flex align-items-center mt-3';
+        } else if (allMatched) {
+            statusEl.innerHTML = '<span class="badge bg-success ms-2"><i class="fas fa-check me-1"></i>Values match</span>';
+            if (alertEl) alertEl.className = 'alert alert-success d-flex align-items-center mt-3';
+        } else {
+            const mismatchDetails = mismatches.map(m => 
+                `${m.column}: Diff ${formatNumber(m.difference)}`
+            ).join(', ');
+            
+            statusEl.innerHTML = `
+                <span class="badge bg-warning text-dark ms-2">
+                    <i class="fas fa-exclamation-triangle me-1"></i>Mismatch
+                </span>
+                <button type="button" class="btn btn-sm btn-warning ms-2" onclick="TradeReceivablesSyncManager.sync({forceSync: true})">
+                    <i class="fas fa-sync me-1"></i>Sync Now
+                </button>
+                <small class="text-muted ms-2">(${mismatchDetails})</small>
+            `;
+            if (alertEl) alertEl.className = 'alert alert-warning d-flex align-items-center mt-3';
+            
+            markTradeReceivablesMismatchFields(mismatches);
+        }
+        
+        return { allMatched, mismatches };
+    }
+    
+    function markTradeReceivablesMismatchFields(mismatches) {
+        document.querySelectorAll('.trade-receivables-mismatch').forEach(el => {
+            el.classList.remove('trade-receivables-mismatch');
+        });
+        
+        mismatches.forEach(m => {
+            const targetFieldKey = TRADE_RECEIVABLES_SYNC_MAPPINGS[`total_trade_and_other_receivables_curr_and_nc_${m.column}`];
+            const input = document.querySelector(`[data-key="${targetFieldKey}"]`);
+            if (input) {
+                input.classList.add('trade-receivables-mismatch');
+            }
+        });
+    }
+    
+    window.navigateToTradeReceivablesDisclosure = function() {
+        showTab('31000000')
+    };
+    
+    window.navigateToBalanceSheetReceivables = function() {
+        showTab(21100000)
+    };
+    
+    function highlightField(field) {
+        field.classList.add('field-highlight-pulse');
+        setTimeout(() => {
+            field.classList.remove('field-highlight-pulse');
+        }, 2000);
+    }
+    
+    function handleFieldChange(e) {
+        const input = e.target;
+        if (!input.classList.contains('filing-input')) return;
+        
+        const fieldKey = input.dataset.key;
+        if (!fieldKey) return;
+        
+        const isTradeReceivablesSourceField = TRADE_RECEIVABLES_SOURCE_FIELDS.some(prefix => 
+            fieldKey.startsWith(prefix)
+        );
+        
+        if (isTradeReceivablesSourceField) {
+            const column = columns.find(col => fieldKey.endsWith(`_${col}`));
+            
+            if (column) {
+                const timerKey = `trade_receivables_${column}`;
+                if (recalcTimers[timerKey]) {
+                    clearTimeout(recalcTimers[timerKey]);
+                }
+                
+                recalcTimers[timerKey] = setTimeout(() => {
+                    calculateTotalTradeReceivables(column);
+                    syncTradeReceivablesToBalanceSheet();
+                }, 150);
+            }
+        }
+    }
+    
+    function setupEventListeners() {
+        document.addEventListener('input', handleFieldChange);
+        document.addEventListener('change', handleFieldChange);
+        
+        document.addEventListener('shown.bs.tab', function(e) {
+            const tabCode = e.target.dataset.tab;
+            if (tabCode === BALANCE_SHEET_TAB || tabCode === TRADE_RECEIVABLES_TAB) {
+                setTimeout(() => {
+                    calculateAllTradeReceivablesTotals();
+                    checkTradeReceivablesSyncStatus();
+                }, 300);
+            }
+        });
+    }
+    function setupCalculationEngineHook() {
+        if (!window.calculationEngine) {
+            setTimeout(setupCalculationEngineHook, 500);
+            return;
+        }
+        const existingOnComplete = window.calculationEngine.onCalculationComplete;
+        
+        window.calculationEngine.onCalculationComplete = function(info) {
+            if (existingOnComplete) existingOnComplete(info);
+            if (info.targetField.startsWith('total_trade_and_other_receivables_curr_and_nc_')) {
+                setTimeout(() => {
+                    syncTradeReceivablesToBalanceSheet();
+                }, 100);
+            }
+        };
+        
+    }
+    function initialize() {
+        
+        setupEventListeners();
+        setupCalculationEngineHook();
+        
+        setTimeout(() => {
+            calculateAllTradeReceivablesTotals();
+            checkTradeReceivablesSyncStatus();
+        }, 700);
+        
+        setTimeout(() => {
+            calculateAllTradeReceivablesTotals();
+            syncTradeReceivablesToBalanceSheet();
+        }, 1700);
+        
+    }
+    window.TradeReceivablesSyncManager = {
+        calculateAll: calculateAllTradeReceivablesTotals,
+        calculateColumn: calculateTotalTradeReceivables,
+        sync: syncTradeReceivablesToBalanceSheet,
+        checkStatus: checkTradeReceivablesSyncStatus,
+        navigateToDisclosure: navigateToTradeReceivablesDisclosure,
+        navigateToBalanceSheet: navigateToBalanceSheetReceivables,
+        mappings: TRADE_RECEIVABLES_SYNC_MAPPINGS
+    };
+    
+    window.debugTradeReceivables = function() {
+        columns.forEach(col => {
+            TRADE_RECEIVABLES_SOURCE_FIELDS.forEach(prefix => {
+                const key = `${prefix}_${col}`;
+                const val = getFieldValue(key);
+                if (val !== 0) console.log(`  ${prefix}: ${val}`);
+            });
+        });
+    };
+    
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initialize);
+    } else {
+        initialize();
+    }
+    
+})();
+(function() {
+    'use strict';
+    
+    const BALANCE_SHEET_TAB = '21100000';
+    const TRADE_PAYABLES_TAB = '35000000';
+    
+    const columns = ['group_current', 'group_prev', 'company_current', 'company_prev'];
+    
+    const TRADE_PAYABLES_SOURCE_FIELDS = [
+        'top_trade_payables_due_to_third_parties_current_and_non_current',
+        'top_trade_payables_due_to_related_parties_current_and_non_current',
+        'top_contract_liabilities_current_and_non_current',
+        'top_non_trade_payables_current_and_non_current'
+    ];
+    
+    const COMPARISON_MAPPINGS = {
+        'group_current': {
+            bsCurrent: 'trade_and_other_payables_curr_group_current',
+            bsNonCurrent: 'trade_and_other_payables_nc_group_current',
+            detailTotal: 'top_total_trade_and_other_payables_current_and_non_current_group_current'
+        },
+        'group_prev': {
+            bsCurrent: 'trade_and_other_payables_curr_group_prev',
+            bsNonCurrent: 'trade_and_other_payables_nc_group_prev',
+            detailTotal: 'top_total_trade_and_other_payables_current_and_non_current_group_prev'
+        },
+        'company_current': {
+            bsCurrent: 'trade_and_other_payables_curr_company_current',
+            bsNonCurrent: 'trade_and_other_payables_nc_company_current',
+            detailTotal: 'top_total_trade_and_other_payables_current_and_non_current_company_current'
+        },
+        'company_prev': {
+            bsCurrent: 'trade_and_other_payables_curr_company_prev',
+            bsNonCurrent: 'trade_and_other_payables_nc_company_prev',
+            detailTotal: 'top_total_trade_and_other_payables_current_and_non_current_company_prev'
+        }
+    };
+    
+    const recalcTimers = {};
+    
+    function parseValue(val) {
+        if (!val) return 0;
+        return parseFloat(val.toString().replace(/,/g, '')) || 0;
+    }
+    
+    function formatNumber(num) {
+        return new Intl.NumberFormat('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        }).format(num);
+    }
+    
+    function getFieldValue(fieldKey) {
+        const input = document.querySelector(`[data-key="${fieldKey}"]`);
+        if (input && input.value !== '') {
+            return parseValue(input.value);
+        }
+        if (window.calculationEngine && window.calculationEngine.fieldValues[fieldKey] !== undefined) {
+            return window.calculationEngine.fieldValues[fieldKey];
+        }
+        return 0;
+    }
+    
+    function updateFieldDisplay(fieldKey, value, options = {}) {
+        const input = document.querySelector(`[data-key="${fieldKey}"]`);
+        if (input) {
+            if (document.activeElement === input && !options.force) return;
+            
+            input.value = formatNumber(value);
+            
+            if (window.calculationEngine) {
+                window.calculationEngine.fieldValues[fieldKey] = value;
+            }
+            
+            if (options.highlight) {
+                input.classList.add('field-synced');
+                setTimeout(() => input.classList.remove('field-synced'), 1500);
+            }
+        }
+    }
+    
+    
+    function calculateTotalTradePayables(column) {
+        let total = 0;
+        
+        TRADE_PAYABLES_SOURCE_FIELDS.forEach(fieldPrefix => {
+            const fieldKey = `${fieldPrefix}_${column}`;
+            const value = getFieldValue(fieldKey);
+            total += value;
+            if (value !== 0) {
+                console.log(`  ${fieldKey}: ${value}`);
+            }
+        });
+        
+        const totalFieldKey = `top_total_trade_and_other_payables_current_and_non_current_${column}`;
+        updateFieldDisplay(totalFieldKey, total);
+        
+        return total;
+    }
+    
+    function calculateAllTradePayablesTotals() {
+        
+        const totals = {};
+        columns.forEach(column => {
+            totals[column] = calculateTotalTradePayables(column);
+        });
+        
+        return totals;
+    }
+ 
+    function checkTradePayablesComparison() {
+        const statusEl = document.getElementById('tradePayablesSyncStatus');
+        const alertEl = document.getElementById('tradePayablesSyncAlert');
+        
+        if (!statusEl) return { allMatched: true, mismatches: [] };
+        
+        let allMatched = true;
+        let anyData = false;
+        const mismatches = [];
+        
+        columns.forEach(column => {
+            const mapping = COMPARISON_MAPPINGS[column];
+            
+            const bsCurrentValue = getFieldValue(mapping.bsCurrent);
+            const bsNonCurrentValue = getFieldValue(mapping.bsNonCurrent);
+            const detailTotalValue = getFieldValue(mapping.detailTotal);
+            
+            const bsSum = bsCurrentValue + bsNonCurrentValue;
+            
+            if (bsSum !== 0 || detailTotalValue !== 0) {
+                anyData = true;
+            }
+            
+            const diff = Math.abs(bsSum - detailTotalValue);
+            if (diff > 0.01) {
+                allMatched = false;
+                mismatches.push({
+                    column: column,
+                    bsCurrent: bsCurrentValue,
+                    bsNonCurrent: bsNonCurrentValue,
+                    bsSum: bsSum,
+                    detailTotal: detailTotalValue,
+                    difference: diff
+                });
+            }
+        });
+        
+        if (!anyData) {
+            statusEl.innerHTML = '<span class="badge bg-secondary ms-2">No data yet</span>';
+            if (alertEl) alertEl.className = 'alert alert-secondary d-flex align-items-center mt-3';
+        } else if (allMatched) {
+            statusEl.innerHTML = '<span class="badge bg-success ms-2"><i class="fas fa-check me-1"></i>Values match</span>';
+            if (alertEl) alertEl.className = 'alert alert-success d-flex align-items-center mt-3';
+        } else {
+            const mismatchDetails = mismatches.map(m => {
+                const columnLabel = m.column.replace('_', ' ').replace('group', 'Group').replace('company', 'Company').replace('current', 'Curr').replace('prev', 'Prev');
+                return `${columnLabel}: BS(${formatNumber(m.bsSum)}) ≠ Detail(${formatNumber(m.detailTotal)})`;
+            }).join('<br>');
+            
+            statusEl.innerHTML = `
+                <span class="badge bg-warning text-dark ms-2">
+                    <i class="fas fa-exclamation-triangle me-1"></i>Mismatch
+                </span>
+                <div class="small text-muted mt-1">${mismatchDetails}</div>
+            `;
+            if (alertEl) alertEl.className = 'alert alert-warning d-flex align-items-center mt-3';
+            
+            markTradePayablesMismatchFields(mismatches);
+        }
+        
+        return { allMatched, mismatches };
+    }
+    
+    function markTradePayablesMismatchFields(mismatches) {
+        document.querySelectorAll('.trade-payables-mismatch').forEach(el => {
+            el.classList.remove('trade-payables-mismatch');
+        });
+        
+        mismatches.forEach(m => {
+            const mapping = COMPARISON_MAPPINGS[m.column];
+            
+            const detailInput = document.querySelector(`[data-key="${mapping.detailTotal}"]`);
+            if (detailInput) {
+                detailInput.classList.add('trade-payables-mismatch');
+            }
+        });
+    }
+    
+    
+    window.navigateToTradePayablesDisclosure = function() {
+        showTab(35000000)
+    };
+    
+    window.navigateToBalanceSheetPayables = function() {
+        showTab(21100000)
+    };
+    
+    function highlightField(field) {
+        field.classList.add('field-highlight-pulse');
+        setTimeout(() => {
+            field.classList.remove('field-highlight-pulse');
+        }, 2000);
+    }
+    
+    function handleFieldChange(e) {
+        const input = e.target;
+        if (!input.classList.contains('filing-input')) return;
+        
+        const fieldKey = input.dataset.key;
+        if (!fieldKey) return;
+        
+        const isTradePayablesSourceField = TRADE_PAYABLES_SOURCE_FIELDS.some(prefix => 
+            fieldKey.startsWith(prefix)
+        );
+        
+        const isBalanceSheetPayablesField = fieldKey.startsWith('trade_and_other_payables_curr_') || 
+                                             fieldKey.startsWith('trade_and_other_payables_nc_');
+        
+        if (isTradePayablesSourceField) {
+            const column = columns.find(col => fieldKey.endsWith(`_${col}`));
+            
+            if (column) {
+                const timerKey = `trade_payables_${column}`;
+                if (recalcTimers[timerKey]) {
+                    clearTimeout(recalcTimers[timerKey]);
+                }
+                
+                recalcTimers[timerKey] = setTimeout(() => {
+                    calculateTotalTradePayables(column);
+                    checkTradePayablesComparison();
+                }, 150);
+            }
+        }
+        
+        if (isBalanceSheetPayablesField) {
+            const timerKey = 'trade_payables_bs_check';
+            if (recalcTimers[timerKey]) {
+                clearTimeout(recalcTimers[timerKey]);
+            }
+            
+            recalcTimers[timerKey] = setTimeout(() => {
+                checkTradePayablesComparison();
+            }, 200);
+        }
+    }
+    
+    function setupEventListeners() {
+        
+        document.addEventListener('input', handleFieldChange);
+        document.addEventListener('change', handleFieldChange);
+        
+        document.addEventListener('shown.bs.tab', function(e) {
+            const tabCode = e.target.dataset.tab;
+            if (tabCode === BALANCE_SHEET_TAB || tabCode === TRADE_PAYABLES_TAB) {
+                setTimeout(() => {
+                    calculateAllTradePayablesTotals();
+                    checkTradePayablesComparison();
+                }, 300);
+            }
+        });
+    }
+    function setupCalculationEngineHook() {
+        if (!window.calculationEngine) {
+            setTimeout(setupCalculationEngineHook, 500);
+            return;
+        }
+        
+        const existingOnComplete = window.calculationEngine.onCalculationComplete;
+        
+        window.calculationEngine.onCalculationComplete = function(info) {
+            if (existingOnComplete) existingOnComplete(info);
+            
+            if (info.targetField.startsWith('top_total_trade_and_other_payables_')) {
+                setTimeout(() => {
+                    checkTradePayablesComparison();
+                }, 100);
+            }
+        };
+        
+    }
+    
+    function initialize() {
+        
+        setupEventListeners();
+        setupCalculationEngineHook();
+        
+        setTimeout(() => {
+            calculateAllTradePayablesTotals();
+            checkTradePayablesComparison();
+        }, 800);
+        
+        setTimeout(() => {
+            calculateAllTradePayablesTotals();
+            checkTradePayablesComparison();
+        }, 1800);
+        
+    }
+    
+    window.TradePayablesSyncManager = {
+        calculateAll: calculateAllTradePayablesTotals,
+        calculateColumn: calculateTotalTradePayables,
+        checkComparison: checkTradePayablesComparison,
+        navigateToDisclosure: navigateToTradePayablesDisclosure,
+        navigateToBalanceSheet: navigateToBalanceSheetPayables,
+        mappings: COMPARISON_MAPPINGS
+    };
+    
+    window.debugTradePayables = function() {
+        columns.forEach(col => {
+            const mapping = COMPARISON_MAPPINGS[col];
+            const bsCurrent = getFieldValue(mapping.bsCurrent);
+            const bsNonCurrent = getFieldValue(mapping.bsNonCurrent);
+            const detailTotal = getFieldValue(mapping.detailTotal);
+            
+        });
+    };
+    
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initialize);
+    } else {
+        initialize();
+    }
+    
+})();
+
+(function() {
+    'use strict';
+    
+    const BALANCE_SHEET_TAB = '21100000';
+    const LOANS_DISCLOSURE_TAB = '36000000';
+    
+    const columns = ['group_current', 'group_prev', 'company_current', 'company_prev'];
+    
+    const LOANS_SOURCE_FIELDS = [
+        'lob_bank_overdrafts_current_and_non_current',
+        'lob_secured_bank_borrowings_current_and_non_current',
+        'lob_unsecured_bank_borrowings_current_and_non_current',
+        'lob_other_borrowings_current_and_non_current'
+    ];
+    
+    const COMPARISON_MAPPINGS = {
+        'group_current': {
+            bsCurrent: 'loans_and_borrowings_curr_group_current',
+            bsNonCurrent: 'loans_and_borrowings_nc_group_current',
+            detailTotal: 'lob_total_loans_and_borrowings_current_and_non_current_group_current'
+        },
+        'group_prev': {
+            bsCurrent: 'loans_and_borrowings_curr_group_prev',
+            bsNonCurrent: 'loans_and_borrowings_nc_group_prev',
+            detailTotal: 'lob_total_loans_and_borrowings_current_and_non_current_group_prev'
+        },
+        'company_current': {
+            bsCurrent: 'loans_and_borrowings_curr_company_current',
+            bsNonCurrent: 'loans_and_borrowings_nc_company_current',
+            detailTotal: 'lob_total_loans_and_borrowings_current_and_non_current_company_current'
+        },
+        'company_prev': {
+            bsCurrent: 'loans_and_borrowings_curr_company_prev',
+            bsNonCurrent: 'loans_and_borrowings_nc_company_prev',
+            detailTotal: 'lob_total_loans_and_borrowings_current_and_non_current_company_prev'
+        }
+    };
+    
+    const recalcTimers = {};
+    
+    
+    function parseValue(val) {
+        if (!val) return 0;
+        return parseFloat(val.toString().replace(/,/g, '')) || 0;
+    }
+    
+    function formatNumber(num) {
+        return new Intl.NumberFormat('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        }).format(num);
+    }
+    
+    function getFieldValue(fieldKey) {
+        const input = document.querySelector(`[data-key="${fieldKey}"]`);
+        if (input && input.value !== '') {
+            return parseValue(input.value);
+        }
+        if (window.calculationEngine && window.calculationEngine.fieldValues[fieldKey] !== undefined) {
+            return window.calculationEngine.fieldValues[fieldKey];
+        }
+        return 0;
+    }
+    
+    function updateFieldDisplay(fieldKey, value, options = {}) {
+        const input = document.querySelector(`[data-key="${fieldKey}"]`);
+        if (input) {
+            if (document.activeElement === input && !options.force) return;
+            
+            input.value = formatNumber(value);
+            
+            if (window.calculationEngine) {
+                window.calculationEngine.fieldValues[fieldKey] = value;
+            }
+            
+            if (options.highlight) {
+                input.classList.add('field-synced');
+                setTimeout(() => input.classList.remove('field-synced'), 1500);
+            }
+        }
+    }
+    
+    
+    function calculateTotalLoans(column) {
+        let total = 0;
+        
+        LOANS_SOURCE_FIELDS.forEach(fieldPrefix => {
+            const fieldKey = `${fieldPrefix}_${column}`;
+            const value = getFieldValue(fieldKey);
+            total += value;
+            if (value !== 0) {
+                console.log(`  ${fieldKey}: ${value}`);
+            }
+        });
+        
+        const totalFieldKey = `lob_total_loans_and_borrowings_current_and_non_current_${column}`;
+        updateFieldDisplay(totalFieldKey, total);
+        
+        return total;
+    }
+    
+    function calculateAllLoansTotals() {
+        const totals = {};
+        columns.forEach(column => {
+            totals[column] = calculateTotalLoans(column);
+        });
+        
+        return totals;
+    }
+    
+    
+    function checkLoansComparison() {
+        const statusEl = document.getElementById('loansSyncStatus');
+        const alertEl = document.getElementById('loansSyncAlert');
+        
+        if (!statusEl) return { allMatched: true, mismatches: [] };
+        
+        let allMatched = true;
+        let anyData = false;
+        const mismatches = [];
+        
+        columns.forEach(column => {
+            const mapping = COMPARISON_MAPPINGS[column];
+            
+            const bsCurrentValue = getFieldValue(mapping.bsCurrent);
+            const bsNonCurrentValue = getFieldValue(mapping.bsNonCurrent);
+            const detailTotalValue = getFieldValue(mapping.detailTotal);
+            
+            const bsSum = bsCurrentValue + bsNonCurrentValue;
+            
+            if (bsSum !== 0 || detailTotalValue !== 0) {
+                anyData = true;
+            }
+            
+            const diff = Math.abs(bsSum - detailTotalValue);
+            if (diff > 0.01) {
+                allMatched = false;
+                mismatches.push({
+                    column: column,
+                    bsCurrent: bsCurrentValue,
+                    bsNonCurrent: bsNonCurrentValue,
+                    bsSum: bsSum,
+                    detailTotal: detailTotalValue,
+                    difference: diff
+                });
+            }
+        });
+        
+        if (!anyData) {
+            statusEl.innerHTML = '<span class="badge bg-secondary ms-2">No data yet</span>';
+            if (alertEl) alertEl.className = 'alert alert-secondary d-flex align-items-center mt-3';
+        } else if (allMatched) {
+            statusEl.innerHTML = '<span class="badge bg-success ms-2"><i class="fas fa-check me-1"></i>Values match</span>';
+            if (alertEl) alertEl.className = 'alert alert-success d-flex align-items-center mt-3';
+        } else {
+            const mismatchDetails = mismatches.map(m => {
+                const columnLabel = m.column.replace('_', ' ').replace('group', 'Group').replace('company', 'Company').replace('current', 'Curr').replace('prev', 'Prev');
+                return `${columnLabel}: BS(${formatNumber(m.bsSum)}) ≠ Detail(${formatNumber(m.detailTotal)})`;
+            }).join('<br>');
+            
+            statusEl.innerHTML = `
+                <span class="badge bg-warning text-dark ms-2">
+                    <i class="fas fa-exclamation-triangle me-1"></i>Mismatch
+                </span>
+                <div class="small text-muted mt-1">${mismatchDetails}</div>
+            `;
+            if (alertEl) alertEl.className = 'alert alert-warning d-flex align-items-center mt-3';
+            
+            markLoansMismatchFields(mismatches);
+        }
+        
+        return { allMatched, mismatches };
+    }
+    
+    function markLoansMismatchFields(mismatches) {
+        document.querySelectorAll('.loans-mismatch').forEach(el => {
+            el.classList.remove('loans-mismatch');
+        });
+        
+        mismatches.forEach(m => {
+            const mapping = COMPARISON_MAPPINGS[m.column];
+            const detailInput = document.querySelector(`[data-key="${mapping.detailTotal}"]`);
+            if (detailInput) {
+                detailInput.classList.add('loans-mismatch');
+            }
+        });
+    }
+    
+    window.navigateToLoansDisclosure = function() {
+        showTab(36000000)
+    };
+    
+    window.navigateToBalanceSheetLoans = function() {
+        showTab(21100000)
+    };
+    
+    function highlightField(field) {
+        field.classList.add('field-highlight-pulse');
+        setTimeout(() => {
+            field.classList.remove('field-highlight-pulse');
+        }, 2000);
+    }
+    function handleFieldChange(e) {
+        const input = e.target;
+        if (!input.classList.contains('filing-input')) return;
+        
+        const fieldKey = input.dataset.key;
+        if (!fieldKey) return;
+        
+        const isLoansSourceField = LOANS_SOURCE_FIELDS.some(prefix => 
+            fieldKey.startsWith(prefix)
+        );
+        const isBalanceSheetLoansField = fieldKey.startsWith('loans_and_borrowings_curr_') || 
+                                          fieldKey.startsWith('loans_and_borrowings_nc_');
+        
+        if (isLoansSourceField) {
+            const column = columns.find(col => fieldKey.endsWith(`_${col}`));
+            
+            if (column) {
+                const timerKey = `loans_${column}`;
+                if (recalcTimers[timerKey]) {
+                    clearTimeout(recalcTimers[timerKey]);
+                }
+                
+                recalcTimers[timerKey] = setTimeout(() => {
+                    calculateTotalLoans(column);
+                    checkLoansComparison();
+                }, 150);
+            }
+        }
+        
+        if (isBalanceSheetLoansField) {
+            const timerKey = 'loans_bs_check';
+            if (recalcTimers[timerKey]) {
+                clearTimeout(recalcTimers[timerKey]);
+            }
+            
+            recalcTimers[timerKey] = setTimeout(() => {
+                checkLoansComparison();
+            }, 200);
+        }
+    }
+    
+    function setupEventListeners() {
+        
+        document.addEventListener('input', handleFieldChange);
+        document.addEventListener('change', handleFieldChange);
+        
+        document.addEventListener('shown.bs.tab', function(e) {
+            const tabCode = e.target.dataset.tab;
+            if (tabCode === BALANCE_SHEET_TAB || tabCode === LOANS_DISCLOSURE_TAB) {
+                setTimeout(() => {
+                    calculateAllLoansTotals();
+                    checkLoansComparison();
+                }, 300);
+            }
+        });
+        
+    }
+    
+    function setupCalculationEngineHook() {
+        if (!window.calculationEngine) {
+            setTimeout(setupCalculationEngineHook, 500);
+            return;
+        }
+        
+        
+        const existingOnComplete = window.calculationEngine.onCalculationComplete;
+        
+        window.calculationEngine.onCalculationComplete = function(info) {
+            if (existingOnComplete) existingOnComplete(info);
+            
+            if (info.targetField.startsWith('lob_total_loans_and_borrowings_')) {
+                setTimeout(() => {
+                    checkLoansComparison();
+                }, 100);
+            }
+        };
+        
+    }
+    function initialize() {
+        
+        setupEventListeners();
+        setupCalculationEngineHook();
+        
+        setTimeout(() => {
+            calculateAllLoansTotals();
+            checkLoansComparison();
+        }, 900);
+        
+        setTimeout(() => {
+            calculateAllLoansTotals();
+            checkLoansComparison();
+        }, 1900);
+        
+    }
+    
+    
+    window.LoansSyncManager = {
+        calculateAll: calculateAllLoansTotals,
+        calculateColumn: calculateTotalLoans,
+        checkComparison: checkLoansComparison,
+        navigateToDisclosure: navigateToLoansDisclosure,
+        navigateToBalanceSheet: navigateToBalanceSheetLoans,
+        mappings: COMPARISON_MAPPINGS
+    };
+    
+    window.debugLoans = function() {
+        columns.forEach(col => {
+            const mapping = COMPARISON_MAPPINGS[col];
+            const bsCurrent = getFieldValue(mapping.bsCurrent);
+            const bsNonCurrent = getFieldValue(mapping.bsNonCurrent);
+            const detailTotal = getFieldValue(mapping.detailTotal);
+        });
+    };
+    
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initialize);
+    } else {
+        initialize();
+    }
+    
+})();
+  </script>
+<script>
+(function() {
+    
+    document.addEventListener('input', function(e) {
+        const input = e.target;
+        if (!input.classList.contains('filing-input')) return;
+        
+        const fieldKey = input.dataset.key;
+        const isCalculated = window.calculationEngine && window.calculationEngine.calculatedFields.has(fieldKey);
+        
+    }, true);
+    
+    const originalSave = window.saveFieldToServer;
+    window.saveFieldToServer = function(fieldKey, value) {
+        console.log(`💾 Save attempt:`, { fieldKey, value });
+        return originalSave.call(this, fieldKey, value);
+    };
+})();
+
+(function() {
+    'use strict';
+    
+    const BALANCE_SHEET_TAB = '21100000';
+    const PPE_DISCLOSURE_TAB = '32000000';
+    const PPE_SYNC_MAPPINGS = {
+        'ppe_grp_cur_nbv_end_col9': 'property_plant_and_equipment_nc_group_current',
+        'ppe_grp_pre_nbv_end_col9': 'property_plant_and_equipment_nc_group_prev',
+        'ppe_coy_cur_nbv_end_col9': 'property_plant_and_equipment_nc_company_current',
+        'ppe_coy_pre_nbv_end_col9': 'property_plant_and_equipment_nc_company_prev'
+    };
+    
+    const REVERSE_MAPPINGS = {};
+    Object.entries(PPE_SYNC_MAPPINGS).forEach(([detail, bs]) => {
+        REVERSE_MAPPINGS[bs] = detail;
+    });
+    
+    const recalcTimers = {};
+    
+    function parseValue(val) {
+        if (!val) return 0;
+        return parseFloat(val.toString().replace(/,/g, '')) || 0;
+    }
+    
+    function formatNumber(num) {
+        return new Intl.NumberFormat('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        }).format(num);
+    }
+    
+    function getFieldValue(fieldKey) {
+        const input = document.querySelector(`[data-key="${fieldKey}"]`);
+        if (input && input.value !== '') {
+            return parseValue(input.value);
+        }
+        if (window.calculationEngine && window.calculationEngine.fieldValues[fieldKey] !== undefined) {
+            return window.calculationEngine.fieldValues[fieldKey];
+        }
+        return 0;
+    }
+    
+    function checkPPEComparison() {
+        const statusEl = document.getElementById('ppeSyncStatus');
+        const alertEl = document.getElementById('ppeSyncAlert');
+        
+        if (!statusEl) return { allMatched: true, mismatches: [] };
+        
+        let allMatched = true;
+        let anyData = false;
+        const mismatches = [];
+        
+        const columnLabels = {
+            'ppe_grp_cur_nbv_end_col9': 'Group (Current)',
+            'ppe_grp_pre_nbv_end_col9': 'Group (Prev)',
+            'ppe_coy_cur_nbv_end_col9': 'Company (Current)',
+            'ppe_coy_pre_nbv_end_col9': 'Company (Prev)'
+        };
+        
+        Object.entries(PPE_SYNC_MAPPINGS).forEach(([detailField, bsField]) => {
+            const detailValue = getFieldValue(detailField);
+            const bsValue = getFieldValue(bsField);
+            
+            if (detailValue !== 0 || bsValue !== 0) {
+                anyData = true;
+            }
+            
+            const diff = Math.abs(detailValue - bsValue);
+            if (diff > 0.01) {
+                allMatched = false;
+                mismatches.push({
+                    column: columnLabels[detailField],
+                    detailField: detailField,
+                    bsField: bsField,
+                    detailValue: detailValue,
+                    bsValue: bsValue,
+                    difference: diff
+                });
+            }
+        });
+        
+        if (!anyData) {
+            statusEl.innerHTML = '<span class="badge bg-secondary ms-2">No data yet</span>';
+            if (alertEl) alertEl.className = 'alert alert-secondary d-flex align-items-center mt-4';
+        } else if (allMatched) {
+            statusEl.innerHTML = '<span class="badge bg-success ms-2"><i class="fas fa-check me-1"></i>Values match</span>';
+            if (alertEl) alertEl.className = 'alert alert-success d-flex align-items-center mt-4';
+        } else {
+            const mismatchDetails = mismatches.map(m => 
+                `${m.column}: NBV(${formatNumber(m.detailValue)}) ≠ BS(${formatNumber(m.bsValue)})`
+            ).join('<br>');
+            
+            statusEl.innerHTML = `
+                <span class="badge bg-warning text-dark ms-2">
+                    <i class="fas fa-exclamation-triangle me-1"></i>Mismatch
+                </span>
+                <div class="small text-muted mt-1">${mismatchDetails}</div>
+            `;
+            if (alertEl) alertEl.className = 'alert alert-warning d-flex align-items-center mt-4';
+            
+            markPPEMismatchFields(mismatches);
+        }
+        
+        return { allMatched, mismatches };
+    }
+    
+    function markPPEMismatchFields(mismatches) {
+        document.querySelectorAll('.ppe-mismatch').forEach(el => {
+            el.classList.remove('ppe-mismatch');
+        });
+        
+        mismatches.forEach(m => {
+            const detailInput = document.querySelector(`[data-key="${m.detailField}"]`);
+            if (detailInput) {
+                detailInput.classList.add('ppe-mismatch');
+            }
+            
+            const bsInput = document.querySelector(`[data-key="${m.bsField}"]`);
+            if (bsInput) {
+                bsInput.classList.add('ppe-mismatch');
+            }
+        });
+    }
+    
+    
+    window.navigateToPPEDisclosure = function() {
+        showTab(32000000)
+    };
+    
+    window.navigateToBalanceSheetPPE = function() {
+        showTab(21100000)
+    };
+    
+    function highlightField(field) {
+        field.classList.add('field-highlight-pulse');
+        setTimeout(() => {
+            field.classList.remove('field-highlight-pulse');
+        }, 2000);
+    }
+    
+    function handleFieldChange(e) {
+        const input = e.target;
+        if (!input.classList.contains('filing-input')) return;
+        
+        const fieldKey = input.dataset.key;
+        if (!fieldKey) return;
+        
+        const isPPEDetailField = fieldKey.includes('_nbv_end_col9');
+        
+        const isBalanceSheetPPEField = fieldKey.startsWith('property_plant_and_equipment_nc_');
+        
+        if (isPPEDetailField || isBalanceSheetPPEField) {
+            const timerKey = 'ppe_check';
+            if (recalcTimers[timerKey]) {
+                clearTimeout(recalcTimers[timerKey]);
+            }
+            
+            recalcTimers[timerKey] = setTimeout(() => {
+                checkPPEComparison();
+            }, 200);
+        }
+    }
+    
+    function setupEventListeners() {
+        document.addEventListener('input', handleFieldChange);
+        document.addEventListener('change', handleFieldChange);
+        
+        document.addEventListener('shown.bs.tab', function(e) {
+            const tabCode = e.target.dataset.tab;
+            if (tabCode === BALANCE_SHEET_TAB || tabCode === PPE_DISCLOSURE_TAB) {
+                setTimeout(() => {
+                    checkPPEComparison();
+                }, 300);
+            }
+        });
+    }
+    function setupCalculationEngineHook() {
+        if (!window.calculationEngine) {
+            setTimeout(setupCalculationEngineHook, 500);
+            return;
+        }
+        const existingOnComplete = window.calculationEngine.onCalculationComplete;
+        
+        window.calculationEngine.onCalculationComplete = function(info) {
+            if (existingOnComplete) existingOnComplete(info);
+            if (info.targetField.includes('_nbv_end_col9')) {
+                setTimeout(() => {
+                    checkPPEComparison();
+                }, 100);
+            }
+        };
+    }
+    function initialize() {
+        setupEventListeners();
+        setupCalculationEngineHook();
+        
+        setTimeout(() => {
+            checkPPEComparison();
+        }, 1000);
+        
+        setTimeout(() => {
+            checkPPEComparison();
+        }, 2000);
+    }
+    window.PPESyncManager = {
+        checkComparison: checkPPEComparison,
+        navigateToDisclosure: navigateToPPEDisclosure,
+        navigateToBalanceSheet: navigateToBalanceSheetPPE,
+        mappings: PPE_SYNC_MAPPINGS
+    };
+    
+    window.debugPPE = function() {
+        
+        const columnLabels = {
+            'ppe_grp_cur_nbv_end_col9': 'Group (Current)',
+            'ppe_grp_pre_nbv_end_col9': 'Group (Prev)',
+            'ppe_coy_cur_nbv_end_col9': 'Company (Current)',
+            'ppe_coy_pre_nbv_end_col9': 'Company (Prev)'
+        };
+        
+        Object.entries(PPE_SYNC_MAPPINGS).forEach(([detailField, bsField]) => {
+            const detailValue = getFieldValue(detailField);
+            const bsValue = getFieldValue(bsField);
+            const match = Math.abs(detailValue - bsValue) < 0.01;
+        
+        });
+    };
+    
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initialize);
+    } else {
+        initialize();
+    }
+    
+})();
+(function() {
+    'use strict';
+    
+    const BALANCE_SHEET_TAB = '21100000';
+    const INTANGIBLE_DISCLOSURE_TAB = '33000000'; 
+    const INTANGIBLE_SYNC_MAPPINGS = {
+        'intangible_grp_cur_nbv_end_col7': 'intangible_assets_nc_group_current',
+        'intangible_grp_pre_nbv_end_col7': 'intangible_assets_nc_group_prev',
+        'intangible_coy_cur_nbv_end_col7': 'intangible_assets_nc_company_current',
+        'intangible_coy_pre_nbv_end_col7': 'intangible_assets_nc_company_prev'
+    };
+    
+    const recalcTimers = {};
+    
+    function parseValue(val) {
+        if (!val) return 0;
+        return parseFloat(val.toString().replace(/,/g, '')) || 0;
+    }
+    
+    function formatNumber(num) {
+        return new Intl.NumberFormat('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        }).format(num);
+    }
+    
+    function getFieldValue(fieldKey) {
+        const input = document.querySelector(`[data-key="${fieldKey}"]`);
+        if (input && input.value !== '') {
+            return parseValue(input.value);
+        }
+        if (window.calculationEngine && window.calculationEngine.fieldValues[fieldKey] !== undefined) {
+            return window.calculationEngine.fieldValues[fieldKey];
+        }
+        return 0;
+    }
+    
+    
+    function checkIntangibleComparison() {
+        const statusEl = document.getElementById('intangibleSyncStatus');
+        const alertEl = document.getElementById('intangibleSyncAlert');
+        
+        if (!statusEl) return { allMatched: true, mismatches: [] };
+        
+        let allMatched = true;
+        let anyData = false;
+        const mismatches = [];
+        
+        const columnLabels = {
+            'intangible_grp_cur_nbv_end_col7': 'Group (Current)',
+            'intangible_grp_pre_nbv_end_col7': 'Group (Prev)',
+            'intangible_coy_cur_nbv_end_col7': 'Company (Current)',
+            'intangible_coy_pre_nbv_end_col7': 'Company (Prev)'
+        };
+        
+        Object.entries(INTANGIBLE_SYNC_MAPPINGS).forEach(([detailField, bsField]) => {
+            const detailValue = getFieldValue(detailField);
+            const bsValue = getFieldValue(bsField);
+            
+            if (detailValue !== 0 || bsValue !== 0) {
+                anyData = true;
+            }
+            
+            const diff = Math.abs(detailValue - bsValue);
+            if (diff > 0.01) {
+                allMatched = false;
+                mismatches.push({
+                    column: columnLabels[detailField],
+                    detailField: detailField,
+                    bsField: bsField,
+                    detailValue: detailValue,
+                    bsValue: bsValue,
+                    difference: diff
+                });
+            }
+        });
+        
+        if (!anyData) {
+            statusEl.innerHTML = '<span class="badge bg-secondary ms-2">No data yet</span>';
+            if (alertEl) alertEl.className = 'alert alert-secondary d-flex align-items-center mt-4';
+        } else if (allMatched) {
+            statusEl.innerHTML = '<span class="badge bg-success ms-2"><i class="fas fa-check me-1"></i>Values match</span>';
+            if (alertEl) alertEl.className = 'alert alert-success d-flex align-items-center mt-4';
+        } else {
+            const mismatchDetails = mismatches.map(m => 
+                `${m.column}: NBV(${formatNumber(m.detailValue)}) ≠ BS(${formatNumber(m.bsValue)})`
+            ).join('<br>');
+            
+            statusEl.innerHTML = `
+                <span class="badge bg-warning text-dark ms-2">
+                    <i class="fas fa-exclamation-triangle me-1"></i>Mismatch
+                </span>
+                <div class="small text-muted mt-1">${mismatchDetails}</div>
+            `;
+            if (alertEl) alertEl.className = 'alert alert-warning d-flex align-items-center mt-4';
+            
+            markIntangibleMismatchFields(mismatches);
+        }
+        
+        return { allMatched, mismatches };
+    }
+    
+    function markIntangibleMismatchFields(mismatches) {
+        document.querySelectorAll('.intangible-mismatch').forEach(el => {
+            el.classList.remove('intangible-mismatch');
+        });
+        
+        mismatches.forEach(m => {
+            const detailInput = document.querySelector(`[data-key="${m.detailField}"]`);
+            if (detailInput) {
+                detailInput.classList.add('intangible-mismatch');
+            }
+            
+            const bsInput = document.querySelector(`[data-key="${m.bsField}"]`);
+            if (bsInput) {
+                bsInput.classList.add('intangible-mismatch');
+            }
+        });
+    }
+    
+    window.navigateToIntangibleDisclosure = function() {
+        showTab(33000000)
+    };
+    
+    window.navigateToBalanceSheetIntangible = function() {
+       showTab(21100000)
+    };
+    
+    function highlightField(field) {
+        field.classList.add('field-highlight-pulse');
+        setTimeout(() => {
+            field.classList.remove('field-highlight-pulse');
+        }, 2000);
+    }
+    
+    function handleFieldChange(e) {
+        const input = e.target;
+        if (!input.classList.contains('filing-input')) return;
+        
+        const fieldKey = input.dataset.key;
+        if (!fieldKey) return;
+        const isIntangibleDetailField = fieldKey.includes('intangible_') && fieldKey.includes('_nbv_end_col7');
+        
+        const isBalanceSheetIntangibleField = fieldKey.startsWith('intangible_assets_nc_');
+        
+        if (isIntangibleDetailField || isBalanceSheetIntangibleField) {
+            const timerKey = 'intangible_check';
+            if (recalcTimers[timerKey]) {
+                clearTimeout(recalcTimers[timerKey]);
+            }
+            
+            recalcTimers[timerKey] = setTimeout(() => {
+                checkIntangibleComparison();
+            }, 200);
+        }
+    }
+    
+    function setupEventListeners() {
+        document.addEventListener('input', handleFieldChange);
+        document.addEventListener('change', handleFieldChange);
+        
+        document.addEventListener('shown.bs.tab', function(e) {
+            const tabCode = e.target.dataset.tab;
+            if (tabCode === BALANCE_SHEET_TAB || tabCode === INTANGIBLE_DISCLOSURE_TAB) {
+                setTimeout(() => {
+                    checkIntangibleComparison();
+                }, 300);
+            }
+        });
+    }
+    function setupCalculationEngineHook() {
+        if (!window.calculationEngine) {
+            setTimeout(setupCalculationEngineHook, 500);
+            return;
+        }
+        const existingOnComplete = window.calculationEngine.onCalculationComplete;
+        
+        window.calculationEngine.onCalculationComplete = function(info) {
+            if (existingOnComplete) existingOnComplete(info);
+            
+            if (info.targetField.includes('intangible_') && info.targetField.includes('_nbv_end_col7')) {
+                setTimeout(() => {
+                    checkIntangibleComparison();
+                }, 100);
+            }
+        };
+        
+    }
+    
+    function initialize() {
+        
+        setupEventListeners();
+        setupCalculationEngineHook();
+        
+        setTimeout(() => {
+            checkIntangibleComparison();
+        }, 1100);
+        
+        setTimeout(() => {
+            checkIntangibleComparison();
+        }, 2100);
+        
+    }
+    
+    window.IntangibleSyncManager = {
+        checkComparison: checkIntangibleComparison,
+        navigateToDisclosure: navigateToIntangibleDisclosure,
+        navigateToBalanceSheet: navigateToBalanceSheetIntangible,
+        mappings: INTANGIBLE_SYNC_MAPPINGS
+    };
+    window.debugIntangible = function() {
+        
+        const columnLabels = {
+            'intangible_grp_cur_nbv_end_col7': 'Group (Current)',
+            'intangible_grp_pre_nbv_end_col7': 'Group (Prev)',
+            'intangible_coy_cur_nbv_end_col7': 'Company (Current)',
+            'intangible_coy_pre_nbv_end_col7': 'Company (Prev)'
+        };
+        
+        Object.entries(INTANGIBLE_SYNC_MAPPINGS).forEach(([detailField, bsField]) => {
+            const detailValue = getFieldValue(detailField);
+            const bsValue = getFieldValue(bsField);
+            const match = Math.abs(detailValue - bsValue) < 0.01;
+        });
+    };
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initialize);
+    } else {
+        initialize();
+    }
+    
+})();
+
+async function saveAllFieldsSequentially(fieldsToSave) {
+    let savedCount = 0;
+    const batchSize = 10; 
+    
+    for (let i = 0; i < fieldsToSave.length; i += batchSize) {
+        const batch = fieldsToSave.slice(i, i + batchSize);
+        
+        await Promise.all(
+            batch.map(({ fieldKey, value }) => 
+                saveFieldToServerAsync(fieldKey, value)
+            )
+        );
+        
+        savedCount += batch.length;
+        console.log(`📤 Saved ${savedCount}/${fieldsToSave.length} fields...`);
+    }
+}
+
+function saveFieldToServerAsync(fieldKey, value) {
+    return new Promise((resolve, reject) => {
+        if (value === undefined || value === null) {
+            resolve(null);
+            return;
+        }
+        
+        let cleanValue = value;
+        if (typeof value === 'string' && /^[\d,]+\.?\d*$/.test(value.replace(/,/g, ''))) {
+            cleanValue = value.replace(/,/g, '');
+        }
+        if (cleanValue === '' || cleanValue === 'NaN') {
+            resolve(null);
+            return;
+        }
+        
+        fetch("{% url 'save_filing_job_field' %}", {
+            method: "POST",
+            headers: { 
+                "X-CSRFToken": "{{ csrf_token }}",
+                "Content-Type": "application/x-www-form-urlencoded"
+            },
+            body: new URLSearchParams({
+                filing_job_id: document.getElementById("filing_job_id").value,
+                field_key: fieldKey,
+                field_value: cleanValue,
+            }),
+        })
+        .then(res => res.json())
+        .then(data => resolve(data))
+        .catch(err => reject(err));
+    });
+}
+
+</script>
+<style>
+.field-saved {
+    animation: fieldSaved 1.5s ease-out;
+}
+
+.field-save-error {
+    animation: fieldSaveError 1.5s ease-out;
+}
+
+@keyframes fieldSaved {
+    0% { box-shadow: 0 0 0 3px rgba(40, 167, 69, 0.5); }
+    100% { box-shadow: none; }
+}
+
+@keyframes fieldSaveError {
+    0% { box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.5); }
+    100% { box-shadow: none; }
+}
+
+.field-error-highlight {
+    animation: errorHighlight 2s ease-out;
+}
+
+@keyframes errorHighlight {
+    0%, 50% { background-color: #fff3cd; }
+    100% { background-color: white; }
+}
+</style>
+</body>
+</html>

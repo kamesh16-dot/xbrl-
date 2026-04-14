@@ -1,0 +1,341 @@
+/* validation.css - Custom styling for Validation Report */
+
+body {
+    background-color: #f8f9fa;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    height: 100vh;
+    overflow: hidden;
+}
+
+.topbar {
+    height: 60px;
+    background-color: #fff;
+    border-bottom: 1px solid #e9ecef;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    z-index: 1000;
+}
+
+.validation-container {
+    height: calc(100vh - 60px);
+}
+
+.sidebar-report {
+    height: 100%;
+    overflow-y: auto;
+    background-color: #ffffff;
+}
+
+.main-content {
+    height: 100%;
+    overflow-y: auto;
+    background-color: #f8fafc;
+}
+
+.stat-card {
+    transition: transform 0.2sease, box-shadow 0.2s ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 15px rgba(0,0,0,0.05) !important;
+}
+
+.issue-card {
+    border-radius: 12px;
+    border-left-width: 4px !important;
+    transition: all 0.2s ease;
+}
+
+.issue-card.info-hover:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.06) !important;
+}
+
+.issue-icon {
+    width: 40px;
+    display: flex;
+    justify-content: center;
+}
+
+.rule-ref {
+    color: #64748b;
+    background-color: #f1f5f9;
+}
+
+/* Custom Scrollbar for inner areas */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: transparent; 
+}
+::-webkit-scrollbar-thumb {
+    background: #cbd5e1; 
+    border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8; 
+}
+
+.list-group-item.active {
+    background-color: #f8fafc;
+    border-color: #e2e8f0;
+    color: #0f172a;
+    border-left: 3px solid #3b82f6;
+}
+
+.breadcrumb-item a {
+    color: #64748b;
+}
+
+.breadcrumb-item a:hover {
+    color: #3b82f6;
+}
+
+.bg-danger-subtle {
+    background-color: #fee2e2 !important;
+}
+
+.bg-warning-subtle {
+    background-color: #fef3c7 !important;
+}
+
+.bg-success-subtle {
+    background-color: #dcfce7 !important;
+}
+
+.text-danger {
+    color: #ef4444 !important;
+}
+
+.text-warning {
+    color: #f59e0b !important;
+}
+
+.text-success {
+    color: #10b981 !important;
+}
+
+.border-danger {
+    border-color: #fca5a5 !important;
+}
+
+.border-warning {
+    border-color: #fcd34d !important;
+}
+
+/* --- New Premium UI Styles --- */
+
+/* Topbar Overrides */
+.topbar-actions .badge-soft-danger {
+    background-color: #fef2f2;
+    color: #ef4444;
+    border: 1px solid #fee2e2;
+}
+
+/* Sidebar Timeline */
+.timeline-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+.timeline-item {
+    position: relative;
+    padding: 1rem 1.5rem 1rem 2.5rem;
+    border-bottom: 1px solid #f1f5f9;
+}
+.timeline-item::before {
+    content: '';
+    position: absolute;
+    left: 1.25rem;
+    top: 1.5rem;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    z-index: 2;
+}
+.timeline-item:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 1.5rem; /* center of dot (1.25rem + 5px - 1px) */
+    top: 2rem;
+    bottom: -1.5rem;
+    width: 2px;
+    background-color: #e2e8f0;
+    z-index: 1;
+    transform: translateX(-50%);
+}
+
+.timeline-dot-danger::before { background-color: #ef4444; box-shadow: 0 0 0 4px #fee2e2; }
+.timeline-dot-warning::before { background-color: #f59e0b; box-shadow: 0 0 0 4px #fef3c7; }
+.timeline-dot-success::before { background-color: #10b981; box-shadow: 0 0 0 4px #dcfce7; }
+
+/* Summary Cards (Pastel with Bubbles) */
+.summary-card {
+    position: relative;
+    border-radius: 16px;
+    padding: 1.5rem;
+    overflow: hidden;
+    height: 100%;
+    border: 1px solid transparent;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.summary-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+}
+.summary-card-red {
+    background-color: #fef2f2;
+    border-color: #fecaca;
+}
+.summary-card-yellow {
+    background-color: #fffbeb;
+    border-color: #fde68a;
+}
+.summary-card-green {
+    background-color: #f0fdf4;
+    border-color: #bbf7d0;
+}
+.summary-card-blue {
+    background-color: #eff6ff;
+    border-color: #bfdbfe;
+}
+
+/* Bubble Backgrounds */
+.summary-card::after {
+    content: '';
+    position: absolute;
+    right: -20px;
+    top: -20px;
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    opacity: 0.5;
+    z-index: 0;
+}
+.summary-card-red::after { background-color: #fee2e2; }
+.summary-card-yellow::after { background-color: #fef3c7; }
+.summary-card-green::after { background-color: #dcfce7; }
+.summary-card-blue::after { background-color: #dbeafe; }
+
+.summary-card-content {
+    position: relative;
+    z-index: 1;
+}
+
+/* Section Progress Bar Chart */
+.section-chart {
+    background: #fff;
+    border-radius: 16px;
+    padding: 1.5rem;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    margin-bottom: 2rem;
+}
+.chart-bars-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    height: 120px;
+    padding-top: 20px;
+    border-bottom: 1px solid #e2e8f0;
+}
+.chart-bar-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 14%;
+}
+.bar-wrapper {
+    width: 24px;
+    height: 80px;
+    background-color: #f1f5f9;
+    border-radius: 6px 6px 0 0;
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    overflow: hidden;
+}
+.bar-fill {
+    width: 100%;
+    border-radius: 6px 6px 0 0;
+    transition: height 1s ease-out;
+}
+.bar-fill-danger { background-color: #ef4444; }
+.bar-fill-warning { background-color: #f59e0b; }
+.bar-fill-success { background-color: #10b981; }
+
+.chart-label {
+    text-align: center;
+    margin-top: 10px;
+    font-size: 0.75rem;
+    color: #64748b;
+    font-weight: 500;
+}
+.chart-percent {
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+.chart-percent.danger { color: #ef4444; }
+.chart-percent.warning { color: #f59e0b; }
+.chart-percent.success { color: #10b981; }
+
+/* Redesigned Issue Card */
+.premium-issue-card {
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    display: flex;
+    overflow: hidden;
+    background: #fff;
+}
+.premium-issue-icon-box {
+    width: 60px;
+    display: flex;
+    justify-content: center;
+    padding-top: 1.5rem;
+    background-color: #fafafa;
+}
+.premium-issue-icon-box.danger {
+    color: #ef4444;
+    background-color: #fef2f2;
+}
+.premium-issue-icon-box.warning {
+    color: #f59e0b;
+    background-color: #fffbeb;
+}
+.premium-issue-content {
+    flex: 1;
+    padding: 1.5rem;
+}
+.premium-severity-pill {
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 20px;
+}
+.premium-severity-pill.danger {
+    background-color: #fee2e2;
+    color: #ef4444;
+}
+.premium-severity-pill.warning {
+    background-color: #fef3c7;
+    color: #f59e0b;
+}
+
+.premium-breadcrumb-badge {
+    display: inline-flex;
+    align-items: center;
+    background-color: #f1f5f9;
+    color: #64748b;
+    font-size: 0.75rem;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-weight: 500;
+}
+.premium-breadcrumb-badge i {
+    font-size: 0.65rem;
+    margin: 0 6px;
+    color: #94a3b8;
+}
+
